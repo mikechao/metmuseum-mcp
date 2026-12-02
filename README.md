@@ -3,12 +3,16 @@
 # Met Museum MCP Server
 
 A Model Context Protocol (MCP) server that provides access to the Metropolitan Museum of Art Collection through natural language interactions. This server allows AI models to search The Met's art collection and retrieve artwork details (including images) via tool results.
+  
+> [!NOTE]
+> [![Featured in MCP-Bench (NeurIPS 2025 Workshop)](https://img.shields.io/badge/MCP--Bench-NeurIPS%202025%20Workshop-blue)](https://arxiv.org/abs/2508.20453)
+> 
+> **Academic Benchmark Selection:** This server was independently selected by researchers from Accenture and UC Berkeley as one of 28 live MCP servers in [**MCP-Bench**](https://arxiv.org/abs/2508.20453) (*NeurIPS 2025 Workshop on Scaling Environments for Agents*) to evaluate tool-using LLM agents on complex, multi-step tasks.
+  
 
 <a href="https://glama.ai/mcp/servers/@mikechao/metmuseum-mcp"><img width="380" height="200" src="https://glama.ai/mcp/servers/@mikechao/metmuseum-mcp/badge" alt="Met Museum MCP Server" /></a>
 
 [![MseeP.ai Security Assessment Badge](https://mseep.net/pr/mikechao-metmuseum-mcp-badge.png)](https://mseep.ai/app/mikechao-metmuseum-mcp)
-
-[![Verified on MseeP](https://mseep.ai/badge.svg)](https://mseep.ai/app/ccc75a48-9b33-4a9a-8ef7-8dc3848db263)
 
 ## Table of Contents
 
