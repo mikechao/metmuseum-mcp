@@ -1,24 +1,43 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import type { OpenMetExplorerStructuredContentSchema } from '../types/types.js';
 import z from 'zod';
+import type { OpenMetExplorerStructuredContentSchema } from '../types/types.js';
 
 type OpenMetExplorerStructuredContent = z.infer<typeof OpenMetExplorerStructuredContentSchema>;
 
 export class OpenMetExplorerTool {
   public readonly name: string = 'open-met-explorer';
-  public readonly description: string = 'Open the interactive Met Explorer app for browsing and filtering objects. '
-    + 'For exploration intents, pass q so the app can run a live search on open. '
-    + 'After opening, keep your chat handoff short and UI-focused. '
-    + 'For deeper details on a specific object ID, prefer get-museum-object.';
+  public readonly description: string =
+    'Open the interactive Met Explorer app for browsing and filtering objects. ' +
+    'For exploration intents, pass q so the app can run a live search on open. ' +
+    'After opening, keep your chat handoff short and UI-focused. ' +
+    'For deeper details on a specific object ID, prefer get-museum-object.';
 
   public readonly resourceUri: string = 'ui://met/explorer.html';
 
-  public readonly inputSchema = z.object({
-    q: z.string().optional().describe('Optional initial search query to seed the explorer. If provided, the app automatically executes the search on launch'),
-    hasImages: z.boolean().optional().default(true).describe('Whether the initial search should prioritize objects with images'),
-    title: z.boolean().optional().default(false).describe('Whether the initial query should search only object titles'),
-    departmentId: z.number().optional().describe('Optional department id to pre-select in the explorer'),
-  }).describe('Open the Met Museum explorer app UI');
+  public readonly inputSchema = z
+    .object({
+      q: z
+        .string()
+        .optional()
+        .describe(
+          'Optional initial search query to seed the explorer. If provided, the app automatically executes the search on launch',
+        ),
+      hasImages: z
+        .boolean()
+        .optional()
+        .default(true)
+        .describe('Whether the initial search should prioritize objects with images'),
+      title: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe('Whether the initial query should search only object titles'),
+      departmentId: z
+        .number()
+        .optional()
+        .describe('Optional department id to pre-select in the explorer'),
+    })
+    .describe('Open the Met Museum explorer app UI');
 
   public async execute(args: z.infer<typeof this.inputSchema>): Promise<CallToolResult> {
     const structuredContent: OpenMetExplorerStructuredContent = {
@@ -26,9 +45,10 @@ export class OpenMetExplorerTool {
     };
 
     return {
-      content: [{
-        type: 'text',
-        text: `Opening Met Explorer UI.
+      content: [
+        {
+          type: 'text',
+          text: `Opening Met Explorer UI.
 
 Assistant response style after opening this app:
 - Keep the first response brief (1 short paragraph, optionally 2-3 bullets).
@@ -47,7 +67,8 @@ Explorer context handling:
 - Call get-museum-object only when the user asks to go deeper on a specific item or requests image-level detail.
 - Ask the user to click "Add to conversation" when they want a selected object used in chat.
 - If image context is missing, call get-museum-object with {"objectId": <id>, "returnImage": true}.`,
-      }],
+        },
+      ],
       structuredContent,
       isError: false,
     };

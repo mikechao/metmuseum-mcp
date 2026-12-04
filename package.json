@@ -37,8 +37,8 @@
     "versions:check": "node scripts/sync-versions.mjs",
     "prebuild": "pnpm run lint:check && shx rm -rf dist",
     "build": "tsc && node scripts/build-ui.mjs && shx chmod +x dist/*.js",
-    "lint": "eslint . --ext .ts,.js,.mjs,.cjs --fix",
-    "lint:check": "eslint . --ext .ts,.js,.mjs,.cjs",
+    "lint": "biome check --write .",
+    "lint:check": "biome check .",
     "typecheck": "tsc --noEmit",
     "check": "pnpm run lint:check && pnpm run typecheck"
   },
@@ -48,11 +48,9 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^4.11.0",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^22.14.0",
     "esbuild": "^0.24.2",
-    "eslint": "^9.23.0",
-    "eslint-plugin-format": "^1.0.1",
     "shx": "^0.4.0",
     "typescript": "^5.8.3"
   }

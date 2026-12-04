@@ -1,5 +1,5 @@
-import type { ObjectData, ToolInputParams, ToolResult } from '../shared/types.js';
 import { App } from '@modelcontextprotocol/ext-apps';
+import type { ObjectData, ToolInputParams, ToolResult } from '../shared/types.js';
 import {
   applyContext,
   errorToMessage,
@@ -42,10 +42,14 @@ const emptyEl = getElementById('empty', HTMLDivElement);
 const APP_VERSION = '__MET_MUSEUM_APP_VERSION__';
 
 // Hosts handle width differently; sync height only to avoid narrow-width lock-in.
-const app = new App({ name: 'met-object-details-app', version: APP_VERSION }, {}, { autoResize: false });
+const app = new App(
+  { name: 'met-object-details-app', version: APP_VERSION },
+  {},
+  { autoResize: false },
+);
 let stopHeightSync: (() => void) | null = null;
 
-app.onhostcontextchanged = (contextUpdate) => {
+app.onhostcontextchanged = contextUpdate => {
   applyContext(contextUpdate);
 };
 
@@ -79,8 +83,7 @@ async function init(): Promise<void> {
     stopHeightSync = startHeightSync(s => app.sendSizeChanged(s), '.app');
     render();
     setStatus('Waiting for object details...', false);
-  }
-  catch (error) {
+  } catch (error) {
     setStatus(errorToMessage(error), true);
   }
 }
@@ -164,8 +167,7 @@ function render(): void {
   if (imageUrl) {
     showImage(imageUrl);
     metaDetailsEl.open = false;
-  }
-  else {
+  } else {
     showImageFallback('No image available for this object.');
     metaDetailsEl.open = true;
   }
@@ -194,8 +196,7 @@ function render(): void {
   if (objectLink) {
     objectLinkEl.href = objectLink;
     objectLinkEl.hidden = false;
-  }
-  else {
+  } else {
     objectLinkEl.hidden = true;
   }
 }
@@ -253,9 +254,7 @@ function getTagsLabel(tags: Array<{ term?: string }> | undefined): string | unde
     return undefined;
   }
 
-  const values = tags
-    .map(tag => tag?.term?.trim())
-    .filter((term): term is string => Boolean(term));
+  const values = tags.map(tag => tag?.term?.trim()).filter((term): term is string => Boolean(term));
   if (!values.length) {
     return undefined;
   }
@@ -310,8 +309,7 @@ function toSafeObjectLinkUrl(rawObjectUrl: string): string | null {
   try {
     const parsed = new URL(value);
     return parsed.protocol === 'https:' ? parsed.href : null;
-  }
-  catch {
+  } catch {
     return null;
   }
 }

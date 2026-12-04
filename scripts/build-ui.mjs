@@ -52,7 +52,7 @@ async function build() {
   }
 }
 
-build().catch((err) => {
+build().catch(err => {
   console.error('Build failed:', err);
   process.exit(1);
 });

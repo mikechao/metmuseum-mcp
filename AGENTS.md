@@ -16,15 +16,15 @@ The codebase is a TypeScript MCP server for The Met API.
 
 - `pnpm install`: install dependencies (use `CI=true pnpm install --frozen-lockfile` in CI).
 - `pnpm run build`: compile TypeScript to `dist/` and set executable bits.
-- `pnpm run lint`: run ESLint with auto-fix.
-- `pnpm run lint:check`: lint without file changes.
+- `pnpm run lint`: run Biome lint and formatting checks with safe fixes.
+- `pnpm run lint:check`: run Biome checks without file changes.
 - `pnpm run typecheck`: strict TS compile checks without emitting files.
 - `pnpm run check`: full local gate (`lint:check` + `typecheck`).
 - `node dist/index.js --http`: smoke-test HTTP transport on `http://localhost:3001/mcp`.
 
 ## Coding Style & Naming Conventions
 
-Use the existing ESLint config (`@antfu/eslint-config`) and keep formatting consistent:
+Use the Biome configuration in `biome.json`.
 
 - 2-space indentation, semicolons, single quotes.
 - ESM/TypeScript modules (`"type": "module"`).

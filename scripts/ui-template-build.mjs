@@ -23,11 +23,18 @@ function inlineAppBundle(htmlTemplate, bundledCode, templatePath) {
   }
 
   const safeBundledCode = bundledCode.replace(/<\/script/gi, '<\\/script');
-  return htmlTemplate.replace(APP_SCRIPT_TAG_PATTERN, () => `<script>\n${safeBundledCode}</script>`);
+  return htmlTemplate.replace(
+    APP_SCRIPT_TAG_PATTERN,
+    () => `<script>\n${safeBundledCode}</script>`,
+  );
 }
 
 export function buildAppHtmlTemplate({ templatePath, sharedThemeTokens, bundledCode }) {
   const htmlTemplate = fs.readFileSync(templatePath, 'utf-8');
-  const htmlWithSharedTheme = inlineSharedThemeTokens(htmlTemplate, sharedThemeTokens, templatePath);
+  const htmlWithSharedTheme = inlineSharedThemeTokens(
+    htmlTemplate,
+    sharedThemeTokens,
+    templatePath,
+  );
   return inlineAppBundle(htmlWithSharedTheme, bundledCode, templatePath);
 }

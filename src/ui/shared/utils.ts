@@ -1,9 +1,9 @@
-import type { HostContext, ObjectData, ToolContentBlock, ToolResult } from './types.js';
 import {
   applyDocumentTheme,
   applyHostFonts,
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps';
+import type { HostContext, ObjectData, ToolContentBlock, ToolResult } from './types.js';
 
 // ============================================================================
 // Context Helpers
@@ -272,8 +272,7 @@ export function toSafeImageUrl(rawImageUrl: string): string | null {
   try {
     const parsed = new URL(value, window.location.href);
     return ALLOWED_IMAGE_PROTOCOLS.has(parsed.protocol) ? parsed.href : null;
-  }
-  catch {
+  } catch {
     return null;
   }
 }
@@ -299,7 +298,7 @@ export function startHeightSync(
   }
 
   const measureTarget = rootSelector
-    ? document.querySelector(rootSelector) as HTMLElement | null
+    ? (document.querySelector(rootSelector) as HTMLElement | null)
     : document.documentElement;
 
   if (!measureTarget) {

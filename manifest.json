@@ -15,9 +15,7 @@
     "entry_point": "dist/index.js",
     "mcp_config": {
       "command": "node",
-      "args": [
-        "${__dirname}/dist/index.js"
-      ],
+      "args": ["${__dirname}/dist/index.js"],
       "env": {}
     }
   },
@@ -39,12 +37,7 @@
       "description": "Open an interactive Met Explorer MCP App to search and browse objects"
     }
   ],
-  "keywords": [
-    "The-Met",
-    "Metropolitan-Museum-Of-Art",
-    "art",
-    "museum"
-  ],
+  "keywords": ["The-Met", "Metropolitan-Museum-Of-Art", "art", "museum"],
   "license": "MIT",
   "repository": {
     "type": "git",

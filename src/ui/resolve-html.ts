@@ -33,10 +33,7 @@ function toSafeInlineScript(script: string): string {
  * 2. Fall back to the pre-built HTML in `distHtmlPath` (already inlined by esbuild).
  * 3. Throw if neither source is available.
  */
-export async function resolveAppHtml(
-  htmlPath: string,
-  distHtmlPath: string,
-): Promise<string> {
+export async function resolveAppHtml(htmlPath: string, distHtmlPath: string): Promise<string> {
   const htmlTemplate = await readFile(htmlPath, 'utf-8');
   let html = htmlTemplate;
   if (htmlTemplate.includes(SHARED_THEME_TOKENS_PLACEHOLDER)) {
@@ -54,8 +51,7 @@ export async function resolveAppHtml(
   try {
     const appScript = await readFile(scriptPath, 'utf-8');
     return html.replace(APP_SCRIPT_TAG, `<script>\n${toSafeInlineScript(appScript)}</script>`);
-  }
-  catch {
+  } catch {
     // In source-mode runs, the JS bundle may not exist yet.
   }
 
@@ -65,8 +61,7 @@ export async function resolveAppHtml(
       if (!distHtml.includes(APP_SCRIPT_TAG)) {
         return distHtml;
       }
-    }
-    catch {
+    } catch {
       // Ignore and throw a focused error below.
     }
   }

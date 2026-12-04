@@ -1,5 +1,5 @@
-import type { AppState } from './state.js';
 import { errorToMessage, stringOrFallback, toSafeImageUrl } from '../shared/utils.js';
+import type { AppState } from './state.js';
 
 export interface RenderState {
   state: Pick<
@@ -34,7 +34,10 @@ export function renderResults(
   const { state } = renderState;
   const { resultsEl } = elements;
   resultsEl.replaceChildren();
-  resultsEl.setAttribute('aria-busy', state.isResultsLoading || state.isDetailsLoading ? 'true' : 'false');
+  resultsEl.setAttribute(
+    'aria-busy',
+    state.isResultsLoading || state.isDetailsLoading ? 'true' : 'false',
+  );
 
   if (state.isResultsLoading) {
     const loading = document.createElement('div');
@@ -86,12 +89,15 @@ export function renderResults(
       const img = document.createElement('img');
       img.src = safeThumbnailUrl;
       img.alt = result.title;
-      img.addEventListener('error', () => {
-        replaceCardImageWithPlaceholder(card, img);
-      }, { once: true });
+      img.addEventListener(
+        'error',
+        () => {
+          replaceCardImageWithPlaceholder(card, img);
+        },
+        { once: true },
+      );
       card.append(img);
-    }
-    else {
+    } else {
       card.append(createResultImagePlaceholder());
     }
 
@@ -189,18 +195,24 @@ export function renderDetails(
     imageFallback.textContent = 'Image unavailable for this object.';
     imageFallback.hidden = true;
 
-    image.addEventListener('error', () => {
-      state.isImageExpanded = false;
-      image.remove();
-      imageFallback.hidden = false;
-      imageActions.hidden = true;
-      callbacks.setStatus('Image unavailable for this object. Metadata is still available.', false);
-    }, { once: true });
+    image.addEventListener(
+      'error',
+      () => {
+        state.isImageExpanded = false;
+        image.remove();
+        imageFallback.hidden = false;
+        imageActions.hidden = true;
+        callbacks.setStatus(
+          'Image unavailable for this object. Metadata is still available.',
+          false,
+        );
+      },
+      { once: true },
+    );
 
     imageWrap.append(image, imageFallback, imageActions);
     detailsEl.append(imageWrap);
-  }
-  else {
+  } else {
     const imageWrap = document.createElement('div');
     imageWrap.className = 'detail-image-wrap';
     const imageFallback = document.createElement('div');
@@ -305,10 +317,7 @@ function createResultImagePlaceholder(): HTMLDivElement {
   return placeholder;
 }
 
-function replaceCardImageWithPlaceholder(
-  card: HTMLButtonElement,
-  image: HTMLImageElement,
-): void {
+function replaceCardImageWithPlaceholder(card: HTMLButtonElement, image: HTMLImageElement): void {
   image.remove();
   if (card.querySelector('.result-image-placeholder')) {
     return;

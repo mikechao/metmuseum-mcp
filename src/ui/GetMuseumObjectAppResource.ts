@@ -4,7 +4,15 @@ import { resolveAppHtml } from './resolve-html.js';
 
 const uiBaseDir = path.dirname(fileURLToPath(import.meta.url));
 const uiHtmlPath = path.join(uiBaseDir, 'object-details', 'mcp-app.html');
-const distUiHtmlPath = path.join(uiBaseDir, '..', '..', 'dist', 'ui', 'object-details', 'mcp-app.html');
+const distUiHtmlPath = path.join(
+  uiBaseDir,
+  '..',
+  '..',
+  'dist',
+  'ui',
+  'object-details',
+  'mcp-app.html',
+);
 
 export class GetMuseumObjectAppResource {
   public readonly name: string = 'Met Object Details';

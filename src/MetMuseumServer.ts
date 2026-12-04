@@ -29,8 +29,7 @@ function resolveServerVersion(): string {
     if (typeof packageJson.version === 'string' && packageJson.version.trim()) {
       return packageJson.version;
     }
-  }
-  catch {
+  } catch {
     // Fallback keeps startup resilient if package metadata is unavailable.
   }
 
@@ -61,12 +60,14 @@ export function createMetMuseumServer(): McpServer {
   const openMetExplorerAppResource = new OpenMetExplorerAppResource(SERVER_VERSION);
   const getMuseumObjectAppResource = new GetMuseumObjectAppResource(SERVER_VERSION);
 
-  const listResourcesHandler = new ListResourcesHandler(
-    [openMetExplorerAppResource, getMuseumObjectAppResource],
-  );
-  const readResourceHandler = new ReadResourceHandler(
-    [openMetExplorerAppResource, getMuseumObjectAppResource],
-  );
+  const listResourcesHandler = new ListResourcesHandler([
+    openMetExplorerAppResource,
+    getMuseumObjectAppResource,
+  ]);
+  const readResourceHandler = new ReadResourceHandler([
+    openMetExplorerAppResource,
+    getMuseumObjectAppResource,
+  ]);
 
   setupErrorHandling(server);
   setupTools(
@@ -187,22 +188,16 @@ function setupRequestHandlers(
 ): void {
   // Note: Tool call handling is done automatically by registerTool/registerAppTool above.
   // We only need custom handlers for resources.
-  server.server.setRequestHandler(
-    ListResourcesRequestSchema,
-    async () => {
-      return await listResourcesHandler.handleListResources();
-    },
-  );
-  server.server.setRequestHandler(
-    ReadResourceRequestSchema,
-    async (request) => {
-      return await readResourceHandler.handleReadResource(request);
-    },
-  );
+  server.server.setRequestHandler(ListResourcesRequestSchema, async () => {
+    return await listResourcesHandler.handleListResources();
+  });
+  server.server.setRequestHandler(ReadResourceRequestSchema, async request => {
+    return await readResourceHandler.handleReadResource(request);
+  });
 }
 
 function setupErrorHandling(server: McpServer): void {
-  server.server.onerror = (error) => {
+  server.server.onerror = error => {
     console.error('[MCP Error]', error);
   };
 }

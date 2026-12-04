@@ -1,6 +1,6 @@
+import { DEFAULT_SEARCH_PAGE_SIZE } from '../../constants.js';
 import type { ObjectData } from '../shared/types.js';
 import type { ResultCard, SearchRequest } from './types.js';
-import { DEFAULT_SEARCH_PAGE_SIZE } from '../../constants.js';
 
 export interface LaunchParams {
   q?: string;
@@ -92,10 +92,8 @@ export function getLaunchSearchSignature(state: AppState): string | null {
 
   const hasImages = Boolean(state.launch.hasImages);
   const title = Boolean(state.launch.title);
-  const departmentId
-    = typeof state.launch.departmentId === 'number'
-      ? state.launch.departmentId
-      : null;
+  const departmentId =
+    typeof state.launch.departmentId === 'number' ? state.launch.departmentId : null;
 
   return [q, hasImages ? '1' : '0', title ? '1' : '0', departmentId ?? ''].join('|');
 }
@@ -123,12 +121,9 @@ export function setBusy(
   updatePagination();
 }
 
-export function updateResultsTitle(
-  state: AppState,
-  resultsTitleEl: HTMLDivElement,
-): void {
-  resultsTitleEl.textContent
-    = state.totalResults > 0 ? `Results (${state.totalResults} total)` : 'Results';
+export function updateResultsTitle(state: AppState, resultsTitleEl: HTMLDivElement): void {
+  resultsTitleEl.textContent =
+    state.totalResults > 0 ? `Results (${state.totalResults} total)` : 'Results';
 }
 
 export interface PaginationElements {
@@ -138,24 +133,18 @@ export interface PaginationElements {
   nextPageButton: HTMLButtonElement;
 }
 
-export function updatePagination(
-  state: AppState,
-  elements: PaginationElements,
-): void {
+export function updatePagination(state: AppState, elements: PaginationElements): void {
   const hasResults = state.totalResults > 0 && state.totalPages > 0;
   elements.resultsPaginationEl.style.display = hasResults ? 'flex' : 'none';
   elements.pageInfoEl.textContent = hasResults
     ? `Page ${state.currentPage} of ${state.totalPages}`
     : 'Page 0 of 0';
   elements.prevPageButton.disabled = !hasResults || state.isBusy || state.currentPage <= 1;
-  elements.nextPageButton.disabled = !hasResults || state.isBusy || state.currentPage >= state.totalPages;
+  elements.nextPageButton.disabled =
+    !hasResults || state.isBusy || state.currentPage >= state.totalPages;
 }
 
-export function setStatus(
-  statusEl: HTMLDivElement,
-  message: string,
-  isError: boolean,
-): void {
+export function setStatus(statusEl: HTMLDivElement, message: string, isError: boolean): void {
   statusEl.textContent = message;
   statusEl.className = isError ? 'status error' : 'status';
 }

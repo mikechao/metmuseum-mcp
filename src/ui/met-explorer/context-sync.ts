@@ -1,6 +1,6 @@
 import type { App } from '@modelcontextprotocol/ext-apps';
-import type { AppState } from './state.js';
 import { isNonNullObject } from '../shared/utils.js';
+import type { AppState } from './state.js';
 
 interface SearchResultsContextPayload {
   source: 'met-explorer-app';
@@ -168,10 +168,11 @@ async function trySyncSearchResultsContext(
       content: [{ type: 'text', text }],
       structuredContent,
     });
-    debugContextSync('[met-explorer] Synced results context via updateModelContext(content + structuredContent).');
+    debugContextSync(
+      '[met-explorer] Synced results context via updateModelContext(content + structuredContent).',
+    );
     return true;
-  }
-  catch (error) {
+  } catch (error) {
     failures.push({
       attempt: 'content + structuredContent',
       error,
@@ -185,8 +186,7 @@ async function trySyncSearchResultsContext(
     });
     debugContextSync('[met-explorer] Synced results context via updateModelContext(content only).');
     return true;
-  }
-  catch (error) {
+  } catch (error) {
     failures.push({
       attempt: 'content only',
       error,
@@ -198,15 +198,19 @@ async function trySyncSearchResultsContext(
     await app.updateModelContext({
       structuredContent,
     });
-    debugContextSync('[met-explorer] Synced results context via updateModelContext(structuredContent only).');
+    debugContextSync(
+      '[met-explorer] Synced results context via updateModelContext(structuredContent only).',
+    );
     return true;
-  }
-  catch (error) {
+  } catch (error) {
     failures.push({
       attempt: 'structuredContent only',
       error,
     });
-    debugContextSync('[met-explorer] Failed to sync results context with all updateModelContext payload shapes.', failures);
+    debugContextSync(
+      '[met-explorer] Failed to sync results context with all updateModelContext payload shapes.',
+      failures,
+    );
     return false;
   }
 }
@@ -235,8 +239,7 @@ export async function syncSearchResultsToModelContext(
       // Non-OpenAI hosts (or failures here) fall back to updateModelContext below.
       syncResultsToOpenAIWidgetState(openAIWidget, text, structuredContent, signature);
       return signature;
-    }
-    catch (error) {
+    } catch (error) {
       console.warn('Failed to sync search results via openai widgetState:', error);
     }
   }
@@ -248,8 +251,7 @@ export async function syncSearchResultsToModelContext(
     }
     console.warn('Failed to sync search results via updateModelContext.');
     return state.state.lastResultsContextSignature;
-  }
-  catch (error) {
+  } catch (error) {
     console.warn('Failed to sync search results via updateModelContext:', error);
     return state.state.lastResultsContextSignature;
   }

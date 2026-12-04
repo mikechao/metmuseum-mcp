@@ -4,7 +4,15 @@ import { resolveAppHtml } from './resolve-html.js';
 
 const uiBaseDir = path.dirname(fileURLToPath(import.meta.url));
 const uiHtmlPath = path.join(uiBaseDir, 'met-explorer', 'mcp-app.html');
-const distUiHtmlPath = path.join(uiBaseDir, '..', '..', 'dist', 'ui', 'met-explorer', 'mcp-app.html');
+const distUiHtmlPath = path.join(
+  uiBaseDir,
+  '..',
+  '..',
+  'dist',
+  'ui',
+  'met-explorer',
+  'mcp-app.html',
+);
 
 export class OpenMetExplorerAppResource {
   public readonly name: string = 'Met Explorer';

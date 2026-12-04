@@ -1,7 +1,7 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import process from 'node:process';
 import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 
@@ -11,22 +11,20 @@ export async function startServer(
 ): Promise<void> {
   if (isHttp) {
     await startStreamableHttpServer(createServer);
-  }
-  else {
+  } else {
     await startStdioServer(createServer);
   }
 }
 
-export async function startStdioServer(
-  createServer: () => McpServer,
-): Promise<void> {
+export async function startStdioServer(createServer: () => McpServer): Promise<void> {
   const server = createServer();
   await server.connect(new StdioServerTransport());
   console.error('Met Museum MCP server running on stdio');
 
   const shutdown = () => {
-    server.close()
-      .catch((error) => {
+    server
+      .close()
+      .catch(error => {
         console.error('[MCP Shutdown Error]', error);
       })
       .finally(() => {
@@ -38,9 +36,7 @@ export async function startStdioServer(
   process.on('SIGTERM', shutdown);
 }
 
-export async function startStreamableHttpServer(
-  createServer: () => McpServer,
-): Promise<void> {
+export async function startStreamableHttpServer(createServer: () => McpServer): Promise<void> {
   const port = Number.parseInt(process.env.PORT ?? '3001', 10);
   const host = process.env.HOST ?? '127.0.0.1';
   const allowedHostsEnv = process.env.ALLOWED_HOSTS;
@@ -57,10 +53,7 @@ export async function startStreamableHttpServer(
     allowedHosts: allowedHosts.length ? allowedHosts : undefined,
   });
 
-  expressApp.all('/mcp', async (
-    req: IncomingMessage & { body?: unknown },
-    res: ServerResponse,
-  ) => {
+  expressApp.all('/mcp', async (req: IncomingMessage & { body?: unknown }, res: ServerResponse) => {
     const server = createServer();
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -74,8 +67,7 @@ export async function startStreamableHttpServer(
     try {
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
-    }
-    catch (error) {
+    } catch (error) {
       console.error('[MCP HTTP Error]', error);
       if (!res.headersSent) {
         const body = JSON.stringify({

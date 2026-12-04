@@ -44,9 +44,9 @@ export function parseDepartments(result: ToolResult): Department[] {
     const departments: Department[] = [];
     for (const dept of structured.departments) {
       if (
-        isNonNullObject(dept)
-        && typeof dept.departmentId === 'number'
-        && typeof dept.displayName === 'string'
+        isNonNullObject(dept) &&
+        typeof dept.departmentId === 'number' &&
+        typeof dept.displayName === 'string'
       ) {
         departments.push({
           departmentId: dept.departmentId,
@@ -62,7 +62,7 @@ export function parseDepartments(result: ToolResult): Department[] {
   const text = extractText(result);
   return text
     .split('\n')
-    .map((line) => {
+    .map(line => {
       const match = line.match(/^Department ID:\s*(\d+),\s*Display Name:\s*(\S(?:.*\S)?)$/);
       if (!match) {
         return null;
@@ -84,12 +84,12 @@ export function parseSearchResult(
   if (structured) {
     const { total, page, pageSize, totalPages, objectIDs } = structured;
     if (
-      typeof total === 'number'
-      && typeof page === 'number'
-      && typeof pageSize === 'number'
-      && typeof totalPages === 'number'
-      && Array.isArray(objectIDs)
-      && objectIDs.every(id => typeof id === 'number')
+      typeof total === 'number' &&
+      typeof page === 'number' &&
+      typeof pageSize === 'number' &&
+      typeof totalPages === 'number' &&
+      Array.isArray(objectIDs) &&
+      objectIDs.every(id => typeof id === 'number')
     ) {
       return { total, page, pageSize, totalPages, objectIDs };
     }

@@ -1,15 +1,15 @@
 import type { App } from '@modelcontextprotocol/ext-apps';
 import type { ObjectData } from '../shared/types.js';
-import type { AppState } from './state.js';
 import { errorToMessage, stringOrFallback } from '../shared/utils.js';
+import type { AppState } from './state.js';
 
 interface StatusCallback {
   setStatus: (message: string, isError: boolean) => void;
 }
 
-type ContextContentBlock
-  = { type: 'text'; text: string }
-    | { type: 'image'; data: string; mimeType: string };
+type ContextContentBlock =
+  | { type: 'text'; text: string }
+  | { type: 'image'; data: string; mimeType: string };
 
 interface ContextUpdatePayload {
   objectDetailsText: string;
@@ -57,10 +57,7 @@ export function updateAddContextButton(
   addContextBtn: HTMLButtonElement,
 ): void {
   const selectedObjectId = getObjectContextId(state.selectedObject);
-  const isAdded = Boolean(
-    selectedObjectId
-    && state.addedContextObjectIds.has(selectedObjectId),
-  );
+  const isAdded = Boolean(selectedObjectId && state.addedContextObjectIds.has(selectedObjectId));
   const canAdd = state.selectedObject !== null && !state.isAddingToContext && !isAdded;
 
   addContextBtn.disabled = !canAdd;
@@ -72,10 +69,7 @@ export function updateAddContextButton(
       : 'Add to conversation';
 }
 
-function markObjectAsAdded(
-  state: AddSelectedObjectToContextState,
-  objectData: ObjectData,
-): void {
+function markObjectAsAdded(state: AddSelectedObjectToContextState, objectData: ObjectData): void {
   const objectId = getObjectContextId(objectData);
   if (!objectId) {
     return;
@@ -151,16 +145,19 @@ async function sendToolCallMessageForImageContext(
   }
 
   const objectId = parseObjectId(objectData);
-  const instruction = objectId === null
-    ? 'Please call the "get-museum-object" tool with returnImage=true for this item so you can view its image.'
-    : `Please call the "get-museum-object" tool with {"objectId": ${objectId}, "returnImage": true} so you can view its image.`;
+  const instruction =
+    objectId === null
+      ? 'Please call the "get-museum-object" tool with returnImage=true for this item so you can view its image.'
+      : `Please call the "get-museum-object" tool with {"objectId": ${objectId}, "returnImage": true} so you can view its image.`;
 
   const result = await app.sendMessage({
     role: 'user',
-    content: [{
-      type: 'text',
-      text: `${instruction}\n\nReference details:\n${objectDetailsText}`,
-    }],
+    content: [
+      {
+        type: 'text',
+        text: `${instruction}\n\nReference details:\n${objectDetailsText}`,
+      },
+    ],
   });
 
   if (result.isError) {
@@ -180,8 +177,8 @@ function buildContextUpdatePayload(
   const imageData = state.selectedImageData;
   const imageMimeType = state.selectedImageMimeType;
   const hasImagePayload = Boolean(imageData && imageMimeType);
-  const canSendImagePayload = hasImagePayload
-    && (capabilities ? Boolean(capabilities.image) : true);
+  const canSendImagePayload =
+    hasImagePayload && (capabilities ? Boolean(capabilities.image) : true);
   const canSendStructuredContent = Boolean(capabilities?.structuredContent);
   const content: ContextContentBlock[] = [{ type: 'text', text: objectDetailsText }];
 
@@ -226,10 +223,14 @@ async function tryMessageFallback(
   objectDetailsText: string,
 ): Promise<MessageFallbackOutcome> {
   try {
-    const handled = await sendToolCallMessageForImageContext(app, state, objectData, objectDetailsText);
+    const handled = await sendToolCallMessageForImageContext(
+      app,
+      state,
+      objectData,
+      objectDetailsText,
+    );
     return { handled };
-  }
-  catch (error) {
+  } catch (error) {
     return { handled: true, error };
   }
 }
@@ -248,11 +249,17 @@ async function handleMessageFallbackAfterContextAdd(
   }
 
   if (outcome.handled) {
-    callbacks.setStatus('Object details were added. Sent a follow-up chat message so the model can fetch image context via tool call.', false);
+    callbacks.setStatus(
+      'Object details were added. Sent a follow-up chat message so the model can fetch image context via tool call.',
+      false,
+    );
     return;
   }
 
-  callbacks.setStatus('Object details were added, but this host does not accept image context blocks.', false);
+  callbacks.setStatus(
+    'Object details were added, but this host does not accept image context blocks.',
+    false,
+  );
 }
 
 async function tryUpdateTextOnly(
@@ -264,8 +271,7 @@ async function tryUpdateTextOnly(
       content: [{ type: 'text', text: objectDetailsText }],
     });
     return { success: true };
-  }
-  catch (error) {
+  } catch (error) {
     return { success: false, error };
   }
 }
@@ -287,7 +293,10 @@ async function tryMessageFallbackAfterFailure(
     return true;
   }
 
-  callbacks.setStatus('Sent a follow-up chat message so the model can fetch image context via tool call.', false);
+  callbacks.setStatus(
+    'Sent a follow-up chat message so the model can fetch image context via tool call.',
+    false,
+  );
   return true;
 }
 
@@ -302,7 +311,9 @@ async function handleContextUpdateFailure(
   const canRetryTextOnly = Boolean(state.selectedImageData && state.selectedImageMimeType);
 
   if (!canRetryTextOnly) {
-    if (await tryMessageFallbackAfterFailure(app, state, callbacks, objectData, objectDetailsText)) {
+    if (
+      await tryMessageFallbackAfterFailure(app, state, callbacks, objectData, objectDetailsText)
+    ) {
       return;
     }
 
@@ -312,7 +323,9 @@ async function handleContextUpdateFailure(
 
   const retryResult = await tryUpdateTextOnly(app, objectDetailsText);
   if (!retryResult.success) {
-    if (await tryMessageFallbackAfterFailure(app, state, callbacks, objectData, objectDetailsText)) {
+    if (
+      await tryMessageFallbackAfterFailure(app, state, callbacks, objectData, objectDetailsText)
+    ) {
       return;
     }
 
@@ -325,7 +338,10 @@ async function handleContextUpdateFailure(
     return;
   }
 
-  callbacks.setStatus('Object details were added, but image context was rejected by this host.', false);
+  callbacks.setStatus(
+    'Object details were added, but image context was rejected by this host.',
+    false,
+  );
 }
 
 export async function addSelectedObjectToContext(
@@ -367,11 +383,9 @@ export async function addSelectedObjectToContext(
     }
 
     callbacks.setStatus('Object details were added to model context.', false);
-  }
-  catch (error) {
+  } catch (error) {
     await handleContextUpdateFailure(app, state, callbacks, objectData, error);
-  }
-  finally {
+  } finally {
     state.isAddingToContext = false;
     updateAddContextButton(state, addContextBtn);
   }

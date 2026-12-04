@@ -1,25 +1,17 @@
-import type z from 'zod';
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
-import {
-  DEFAULT_DEPARTMENTS_CACHE_TTL_MS,
-  DEFAULT_MET_API_TIMEOUT_MS,
-} from '../constants.js';
-import {
-  DepartmentsSchema,
-  ObjectResponseSchema,
-  SearchResponseSchema,
-} from '../types/types.js';
+import type z from 'zod';
+import { DEFAULT_DEPARTMENTS_CACHE_TTL_MS, DEFAULT_MET_API_TIMEOUT_MS } from '../constants.js';
+import { DepartmentsSchema, ObjectResponseSchema, SearchResponseSchema } from '../types/types.js';
 import { metMuseumRateLimiter } from '../utils/RateLimiter.js';
 
-type DeepNullToUndefined<T>
-  = T extends null
-    ? undefined
-    : T extends readonly (infer U)[]
-      ? Array<DeepNullToUndefined<U>>
-      : T extends object
-        ? { [K in keyof T]: DeepNullToUndefined<T[K]> }
-        : T;
+type DeepNullToUndefined<T> = T extends null
+  ? undefined
+  : T extends readonly (infer U)[]
+    ? Array<DeepNullToUndefined<U>>
+    : T extends object
+      ? { [K in keyof T]: DeepNullToUndefined<T[K]> }
+      : T;
 
 function normalizeNulls<T>(value: T): DeepNullToUndefined<T> {
   if (value === null) {
@@ -78,10 +70,12 @@ function isMetApiDebugEnabled(): boolean {
     return false;
   }
   const normalizedDebug = rawDebug.trim().toLowerCase();
-  return normalizedDebug === '1'
-    || normalizedDebug === 'true'
-    || normalizedDebug === 'yes'
-    || normalizedDebug === 'on';
+  return (
+    normalizedDebug === '1' ||
+    normalizedDebug === 'true' ||
+    normalizedDebug === 'yes' ||
+    normalizedDebug === 'on'
+  );
 }
 
 function logSchemaValidationFailure(
@@ -127,9 +121,12 @@ export class MetMuseumApiError extends Error {
 }
 
 export class MetMuseumApiClient {
-  private readonly departmentsUrl: string = 'https://collectionapi.metmuseum.org/public/collection/v1/departments';
-  private readonly searchUrl: string = 'https://collectionapi.metmuseum.org/public/collection/v1/search';
-  private readonly objectBaseUrl: string = 'https://collectionapi.metmuseum.org/public/collection/v1/objects/';
+  private readonly departmentsUrl: string =
+    'https://collectionapi.metmuseum.org/public/collection/v1/departments';
+  private readonly searchUrl: string =
+    'https://collectionapi.metmuseum.org/public/collection/v1/search';
+  private readonly objectBaseUrl: string =
+    'https://collectionapi.metmuseum.org/public/collection/v1/objects/';
   private readonly requestTimeoutMs: number = getMetApiTimeoutMs();
   private readonly departmentsCacheTtlMs: number = getDepartmentsCacheTtlMs();
   private readonly transientRetryCount: number = 1;
@@ -145,8 +142,12 @@ export class MetMuseumApiClient {
     }
 
     if (!this.departmentsRequestInFlight) {
-      this.departmentsRequestInFlight = this.fetchAndParse(this.departmentsUrl, DepartmentsSchema, 'departments')
-        .then((data) => {
+      this.departmentsRequestInFlight = this.fetchAndParse(
+        this.departmentsUrl,
+        DepartmentsSchema,
+        'departments',
+      )
+        .then(data => {
           this.departmentsCache = data.departments;
           this.departmentsCacheExpiresAt = Date.now() + this.departmentsCacheTtlMs;
           return data.departments;
@@ -248,9 +249,11 @@ export class MetMuseumApiClient {
     let response: Response;
     try {
       response = await this.fetchWithTransientRetry(imageUrl);
-    }
-    catch (error) {
-      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        (error.name === 'TimeoutError' || error.name === 'AbortError')
+      ) {
         throw new MetMuseumApiError(
           'The artwork image is taking too long to load. Please try again.',
           undefined,
@@ -271,11 +274,10 @@ export class MetMuseumApiClient {
       let userMessage = 'Unable to load the artwork image right now.';
       if (response.status === 404) {
         userMessage = 'The artwork image was not found.';
-      }
-      else if (response.status === 429) {
-        userMessage = 'Too many requests while loading the artwork image. Please wait a moment and try again.';
-      }
-      else if (response.status >= 500) {
+      } else if (response.status === 429) {
+        userMessage =
+          'Too many requests while loading the artwork image. Please wait a moment and try again.';
+      } else if (response.status >= 500) {
         userMessage = 'The image host is experiencing issues. Please try again later.';
       }
       throw new MetMuseumApiError(userMessage, response.status, true);
@@ -310,9 +312,11 @@ export class MetMuseumApiClient {
     let response: Response;
     try {
       response = await this.fetchWithTransientRetry(url);
-    }
-    catch (error) {
-      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        (error.name === 'TimeoutError' || error.name === 'AbortError')
+      ) {
         throw new MetMuseumApiError(
           `The Met Museum API is taking too long to respond. Please try again.`,
           undefined,
@@ -334,14 +338,12 @@ export class MetMuseumApiClient {
       let userMessage = `The Met Museum API returned an error`;
       if (response.status === 404) {
         userMessage = 'The requested object or department was not found.';
-      }
-      else if (response.status === 429) {
-        userMessage = 'Too many requests to the Met Museum API. Please wait a moment and try again.';
-      }
-      else if (response.status >= 500) {
+      } else if (response.status === 429) {
+        userMessage =
+          'Too many requests to the Met Museum API. Please wait a moment and try again.';
+      } else if (response.status >= 500) {
         userMessage = 'The Met Museum API is experiencing issues. Please try again later.';
-      }
-      else if (response.status >= 400) {
+      } else if (response.status >= 400) {
         userMessage = `The Met Museum API rejected the request (HTTP ${response.status}).`;
       }
       throw new MetMuseumApiError(userMessage, response.status, true);
@@ -364,9 +366,9 @@ export class MetMuseumApiClient {
         }
 
         return response;
-      }
-      catch (error) {
-        const isTimeout = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+      } catch (error) {
+        const isTimeout =
+          error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
         if (isTimeout && attempt < this.transientRetryCount) {
           await sleep(this.transientRetryBackoffMs * (attempt + 1));
           attempt += 1;

@@ -4,13 +4,15 @@ FROM node:lts-alpine
 # Create working directory
 WORKDIR /app
 
+# Install Corepack to use the pnpm version pinned in package.json
+RUN npm install --global corepack@0.36.0 && corepack enable
+
 # Copy package files and install dependencies without running scripts
 COPY package.json pnpm-lock.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile --ignore-scripts
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy TypeScript configuration and source code
-COPY tsconfig.json ./
-COPY eslint.config.mjs ./
+COPY tsconfig.json biome.json ./
 COPY src ./src
 COPY scripts ./scripts
 

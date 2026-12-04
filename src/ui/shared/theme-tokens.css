@@ -10,7 +10,7 @@
   --error-color: #b6242f;
 }
 
-[data-theme='dark'] {
+[data-theme="dark"] {
   --surface: var(--color-background-primary, #1a1a1a);
   --panel: var(--color-background-secondary, #252525);
   --text: var(--color-text-primary, #e8e4e0);

@@ -1,9 +1,6 @@
-import type { ToolInputParams, ToolResult } from '../shared/types.js';
-import type { ExplorerLaunchState } from './parsers.js';
-import type { AppState, LaunchParams } from './state.js';
-import type { ResultCard, SearchRequest } from './types.js';
 import { App } from '@modelcontextprotocol/ext-apps';
 import { OBJECT_HYDRATION_CONCURRENCY } from '../../constants.js';
+import type { ToolInputParams, ToolResult } from '../shared/types.js';
 import {
   applyContext,
   errorToMessage,
@@ -20,8 +17,13 @@ import {
   addSelectedObjectToContext as addSelectedObjectToContextAction,
   updateAddContextButton as updateAddContextButtonState,
 } from './object-context.js';
+import type { ExplorerLaunchState } from './parsers.js';
 import { parseDepartments, parseExplorerLaunchState, parseSearchResult } from './parsers.js';
-import { renderDetails as renderDetailsView, renderResults as renderResultsView } from './render.js';
+import {
+  renderDetails as renderDetailsView,
+  renderResults as renderResultsView,
+} from './render.js';
+import type { AppState, LaunchParams } from './state.js';
 import {
   createInitialState,
   DEFAULT_PAGE_SIZE,
@@ -32,6 +34,7 @@ import {
   updatePagination as updatePaginationState,
   updateResultsTitle as updateResultsTitleState,
 } from './state.js';
+import type { ResultCard, SearchRequest } from './types.js';
 
 /**
  * Met Explorer MCP App - TypeScript Entry Point
@@ -97,7 +100,7 @@ const APP_VERSION = '__MET_MUSEUM_APP_VERSION__';
 const app = new App({ name: 'met-explorer-app', version: APP_VERSION }, {}, { autoResize: false });
 let stopHeightSync: (() => void) | null = null;
 
-app.onhostcontextchanged = (contextUpdate) => {
+app.onhostcontextchanged = contextUpdate => {
   applyContext(contextUpdate);
 };
 
@@ -178,8 +181,7 @@ async function init(): Promise<void> {
     if (!state.searchRequest) {
       setStatus('Ready. Enter a query and search the collection.', false);
     }
-  }
-  catch (error) {
+  } catch (error) {
     setStatus(errorToMessage(error), true);
   }
 }
@@ -241,9 +243,8 @@ function applyLaunchState(rawState: unknown): void {
   queryInput.value = normalizedLaunch.q ?? '';
   hasImagesInput.checked = normalizedLaunch.hasImages ?? true;
   titleOnlyInput.checked = normalizedLaunch.title ?? false;
-  departmentSelect.value = normalizedLaunch.departmentId === undefined
-    ? ''
-    : String(normalizedLaunch.departmentId);
+  departmentSelect.value =
+    normalizedLaunch.departmentId === undefined ? '' : String(normalizedLaunch.departmentId);
 
   state.pendingLaunchSearchSignature = getLaunchSearchSignature();
   void maybeRunPendingLaunchSearch();
@@ -378,16 +379,14 @@ async function loadSearchPage(page: number): Promise<void> {
       false,
     );
     state.lastResultsContextSignature = await syncSearchResultsToModelContext(app, { state });
-  }
-  catch (error) {
+  } catch (error) {
     if (token !== state.latestSearchToken) {
       return;
     }
     state.isResultsLoading = false;
     renderResults();
     setStatus(errorToMessage(error), true);
-  }
-  finally {
+  } finally {
     if (token === state.latestSearchToken) {
       setBusy(false);
       void maybeRunPendingLaunchSearch();
@@ -452,8 +451,7 @@ async function hydrateObjects(objectIds: number[], token: number): Promise<Hydra
           department: stringOrFallback(parsedObject.department, ''),
           primaryImageSmall: stringOrFallback(parsedObject.primaryImageSmall, ''),
         };
-      }
-      catch {
+      } catch {
         // Safe in JS: this synchronous increment runs to completion on the single event loop thread.
         failedCount += 1;
       }
@@ -538,8 +536,7 @@ async function loadObjectDetails(objectId: number): Promise<void> {
     renderDetails();
     setViewMode('detail');
     setStatus(`Loaded object ${objectId}.`, false);
-  }
-  finally {
+  } finally {
     state.isDetailsLoading = false;
     renderResults();
   }

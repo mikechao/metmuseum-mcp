@@ -1,20 +1,31 @@
 import type { CallToolResult, ImageContent, TextContent } from '@modelcontextprotocol/sdk/types.js';
-import type { MetMuseumApiClient } from '../api/MetMuseumApiClient.js';
-import type { GetMuseumObjectStructuredContentSchema } from '../types/types.js';
 import z from 'zod';
+import type { MetMuseumApiClient } from '../api/MetMuseumApiClient.js';
 import { MetMuseumApiError } from '../api/MetMuseumApiClient.js';
+import type { GetMuseumObjectStructuredContentSchema } from '../types/types.js';
 
 type GetMuseumObjectStructuredContent = z.infer<typeof GetMuseumObjectStructuredContentSchema>;
 
 export class GetObjectTool {
   public readonly name: string = 'get-museum-object';
-  public readonly description: string = 'Get a museum object by its ID, from the Metropolitan Museum of Art Collection. '
-    + 'Use this when the user asks for deeper details on a specific object ID.';
+  public readonly description: string =
+    'Get a museum object by its ID, from the Metropolitan Museum of Art Collection. ' +
+    'Use this when the user asks for deeper details on a specific object ID.';
 
-  public readonly inputSchema = z.object({
-    objectId: z.number().int().positive().describe('The positive integer ID of the museum object to retrieve'),
-    returnImage: z.boolean().optional().default(true).describe('Whether to return the image (if available) of the object'),
-  }).describe('Get a museum object by its ID');
+  public readonly inputSchema = z
+    .object({
+      objectId: z
+        .number()
+        .int()
+        .positive()
+        .describe('The positive integer ID of the museum object to retrieve'),
+      returnImage: z
+        .boolean()
+        .optional()
+        .default(true)
+        .describe('Whether to return the image (if available) of the object'),
+    })
+    .describe('Get a museum object by its ID');
 
   private readonly apiClient: MetMuseumApiClient;
 
@@ -22,7 +33,10 @@ export class GetObjectTool {
     this.apiClient = apiClient;
   }
 
-  public async execute({ objectId, returnImage }: z.infer<typeof this.inputSchema>): Promise<CallToolResult> {
+  public async execute({
+    objectId,
+    returnImage,
+  }: z.infer<typeof this.inputSchema>): Promise<CallToolResult> {
     try {
       const data = await this.apiClient.getObject(objectId);
       const tagsText = Array.isArray(data.tags)
@@ -32,17 +46,18 @@ export class GetObjectTool {
             .join(', ')
         : '';
 
-      let text = `Object ID: ${data.objectID}\n`
-        + `Title: ${data.title}\n`
-        + `${data.artistDisplayName ? `Artist: ${data.artistDisplayName}\n` : ''}`
-        + `${data.artistDisplayBio ? `Artist Bio: ${data.artistDisplayBio}\n` : ''}`
-        + `${data.department ? `Department: ${data.department}\n` : ''}`
-        + `${data.objectDate ? `Date: ${data.objectDate}\n` : ''}`
-        + `${data.creditLine ? `Credit Line: ${data.creditLine}\n` : ''}`
-        + `${data.medium ? `Medium: ${data.medium}\n` : ''}`
-        + `${data.dimensions ? `Dimensions: ${data.dimensions}\n` : ''}`
-        + `${data.primaryImage ? `Primary Image URL: ${data.primaryImage}\n` : ''}`
-        + `${tagsText ? `Tags: ${tagsText}\n` : ''}`;
+      let text =
+        `Object ID: ${data.objectID}\n` +
+        `Title: ${data.title}\n` +
+        `${data.artistDisplayName ? `Artist: ${data.artistDisplayName}\n` : ''}` +
+        `${data.artistDisplayBio ? `Artist Bio: ${data.artistDisplayBio}\n` : ''}` +
+        `${data.department ? `Department: ${data.department}\n` : ''}` +
+        `${data.objectDate ? `Date: ${data.objectDate}\n` : ''}` +
+        `${data.creditLine ? `Credit Line: ${data.creditLine}\n` : ''}` +
+        `${data.medium ? `Medium: ${data.medium}\n` : ''}` +
+        `${data.dimensions ? `Dimensions: ${data.dimensions}\n` : ''}` +
+        `${data.primaryImage ? `Primary Image URL: ${data.primaryImage}\n` : ''}` +
+        `${tagsText ? `Tags: ${tagsText}\n` : ''}`;
 
       let imageContent: ImageContent | null = null;
       let imageFetchFailed = false;
@@ -56,8 +71,7 @@ export class GetObjectTool {
             data: image.data,
             mimeType: image.mimeType,
           };
-        }
-        catch {
+        } catch {
           // Note: Image fetch failed - we'll add a note to the text below.
           // This can happen due to network issues, timeouts, or invalid URLs.
           imageFetchFailed = true;
@@ -88,8 +102,7 @@ export class GetObjectTool {
         content,
         structuredContent,
       };
-    }
-    catch (error) {
+    } catch (error) {
       if (error instanceof MetMuseumApiError) {
         const message = error.isUserFriendly
           ? error.message

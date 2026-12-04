@@ -1,15 +1,14 @@
 import type { ReadResourceRequest, ReadResourceResult } from '@modelcontextprotocol/sdk/types.js';
-import type { AppResource } from '../types/types.js';
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
+import type { AppResource } from '../types/types.js';
 
-const APP_CSP_RESOURCE_DOMAINS = [
-  'https://images.metmuseum.org',
-  'data:',
-];
+const APP_CSP_RESOURCE_DOMAINS = ['https://images.metmuseum.org', 'data:'];
 
 const MISSING_UI_BUNDLE_ERROR_PREFIX = 'UI bundle is missing.';
-const MISSING_UI_BUNDLE_USER_MESSAGE = 'This interactive view is temporarily unavailable because required UI files are missing on the server. Please contact your server administrator.';
-const READ_RESOURCE_ERROR_MESSAGE = 'Unable to load this interactive view right now. Please try again later.';
+const MISSING_UI_BUNDLE_USER_MESSAGE =
+  'This interactive view is temporarily unavailable because required UI files are missing on the server. Please contact your server administrator.';
+const READ_RESOURCE_ERROR_MESSAGE =
+  'Unable to load this interactive view right now. Please try again later.';
 
 export class ReadResourceHandler {
   private readonly appResources: AppResource[];
@@ -29,8 +28,7 @@ export class ReadResourceHandler {
     let html: string;
     try {
       html = await resource.getHtml();
-    }
-    catch (error) {
+    } catch (error) {
       if (error instanceof Error && error.message.startsWith(MISSING_UI_BUNDLE_ERROR_PREFIX)) {
         console.error('[ReadResourceHandler] Missing UI bundle while reading resource:', {
           uri,
@@ -44,18 +42,20 @@ export class ReadResourceHandler {
     }
 
     return {
-      contents: [{
-        uri,
-        mimeType: resource.mimeType,
-        text: html,
-        _meta: {
-          ui: {
-            csp: {
-              resourceDomains: APP_CSP_RESOURCE_DOMAINS,
+      contents: [
+        {
+          uri,
+          mimeType: resource.mimeType,
+          text: html,
+          _meta: {
+            ui: {
+              csp: {
+                resourceDomains: APP_CSP_RESOURCE_DOMAINS,
+              },
             },
           },
         },
-      }],
+      ],
     };
   }
 }

@@ -1,5 +1,5 @@
 Dockerfile
-eslint.config.mjs
+biome.json
 smithery.yaml
 tsconfig.json
 ./src
