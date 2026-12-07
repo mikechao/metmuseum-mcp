@@ -2,7 +2,11 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import z from 'zod';
 import type { MetMuseumApiClient } from '../api/MetMuseumApiClient.js';
 import { MetMuseumApiError } from '../api/MetMuseumApiClient.js';
-import { DEFAULT_SEARCH_TOOL_PAGE_SIZE, MAX_SEARCH_PAGE_SIZE } from '../constants.js';
+import {
+  DEFAULT_SEARCH_TOOL_PAGE_SIZE,
+  MAX_SEARCH_PAGE_SIZE,
+  MET_SEARCH_RESULT_WINDOW,
+} from '../constants.js';
 import type { SearchMuseumObjectsStructuredContentSchema } from '../types/types.js';
 
 type SearchMuseumObjectsStructuredContent = z.infer<
@@ -14,9 +18,7 @@ const SearchInputBaseSchema = z.object({
     .string()
     .trim()
     .min(1, 'The search query (q) must not be empty.')
-    .describe(
-      `The search query, Returns a listing of all Object IDs for objects that contain the search query within the object's data`,
-    ),
+    .describe('Search term to match against object data'),
   hasImages: z
     .boolean()
     .optional()
@@ -85,6 +87,8 @@ const SearchInputBaseSchema = z.object({
     .describe(`Number of object IDs to return per page (max ${MAX_SEARCH_PAGE_SIZE})`),
 });
 
+const MAX_SEARCH_PAGE_ATTEMPTS = 3;
+
 export const SearchInputSchema = SearchInputBaseSchema.refine(
   ({ dateBegin, dateEnd }) => (dateBegin === undefined) === (dateEnd === undefined),
   {
@@ -107,7 +111,8 @@ export class SearchMuseumObjectsTool {
     'The parameter hasImages is false by default, but can be set to true to return only objects with images. ' +
     'Additional optional filters are available for highlights, tags, on-view status, artist/culture match, medium, ' +
     'geographic location, and date range. ' +
-    'Use page and pageSize to paginate results.';
+    `Use page and pageSize to browse the first ${MET_SEARCH_RESULT_WINDOW} matches. ` +
+    "The Met's result order can change between requests.";
 
   // Check the date pair in execute so callers receive the tool's validation message.
   public readonly inputSchema = SearchInputBaseSchema;
@@ -143,72 +148,54 @@ export class SearchMuseumObjectsTool {
         };
       }
 
-      const {
-        q,
-        hasImages,
-        title,
-        isHighlight,
-        tags,
-        isOnView,
-        artistOrCulture,
-        departmentId,
-        medium,
-        geoLocation,
-        dateBegin,
-        dateEnd,
-        page,
-        pageSize,
-      } = parsedInput.data;
+      const { page, pageSize, ...filters } = parsedInput.data;
+      const requestedPage = Math.min(page, Math.ceil(MET_SEARCH_RESULT_WINDOW / pageSize));
+      let pageToFetch = requestedPage;
 
-      const searchResult = await this.apiClient.searchObjects({
-        q,
-        hasImages,
-        title,
-        isHighlight,
-        tags,
-        isOnView,
-        artistOrCulture,
-        departmentId,
-        medium,
-        geoLocation,
-        dateBegin,
-        dateEnd,
-      });
+      for (let attempt = 0; attempt < MAX_SEARCH_PAGE_ATTEMPTS; attempt++) {
+        const offset = (pageToFetch - 1) * pageSize;
+        const { total, objectIDs: pageIDs } = await this.apiClient.searchObjects({
+          ...filters,
+          offset,
+          limit: Math.min(pageSize, MET_SEARCH_RESULT_WINDOW - offset),
+        });
+        if (total === 0) {
+          return {
+            content: [{ type: 'text', text: 'No objects found' }],
+            structuredContent: { total, page: 1, pageSize, totalPages: 0, objectIDs: [] },
+            isError: false,
+          };
+        }
 
-      if (searchResult.total === 0 || !searchResult.objectIDs) {
-        const structuredContent: SearchMuseumObjectsStructuredContent = {
-          total: 0,
-          page: 1,
-          pageSize,
-          totalPages: 0,
-          objectIDs: [],
-        };
-        return {
-          content: [{ type: 'text', text: 'No objects found' }],
-          structuredContent,
-          isError: false,
-        };
+        const reachableTotal = Math.min(total, MET_SEARCH_RESULT_WINDOW);
+        const totalPages = Math.ceil(reachableTotal / pageSize);
+        const safePage = Math.min(requestedPage, totalPages);
+        const expectedCount = Math.min(pageSize, reachableTotal - offset);
+        if (safePage === pageToFetch && pageIDs && pageIDs.length >= expectedCount) {
+          const objectIDs = pageIDs.slice(0, expectedCount);
+          const text = `Total objects found: ${total}\nPage: ${safePage}/${totalPages}\nObject IDs: ${objectIDs.join(', ')}`;
+          const structuredContent: SearchMuseumObjectsStructuredContent = {
+            total,
+            page: safePage,
+            pageSize,
+            totalPages,
+            objectIDs,
+          };
+          return {
+            content: [{ type: 'text', text }],
+            structuredContent,
+            isError: false,
+          };
+        }
+
+        pageToFetch = safePage;
       }
 
-      const total = searchResult.total;
-      const allObjectIds = searchResult.objectIDs;
-      const totalPages = Math.max(1, Math.ceil(total / pageSize));
-      const safePage = Math.min(page, totalPages);
-      const start = (safePage - 1) * pageSize;
-      const objectIDs = allObjectIds.slice(start, start + pageSize);
-      const text = `Total objects found: ${total}\nPage: ${safePage}/${totalPages}\nObject IDs: ${objectIDs.join(', ')}`;
-      const structuredContent: SearchMuseumObjectsStructuredContent = {
-        total,
-        page: safePage,
-        pageSize,
-        totalPages,
-        objectIDs,
-      };
-      return {
-        content: [{ type: 'text', text }],
-        structuredContent,
-        isError: false,
-      };
+      throw new MetMuseumApiError(
+        'The Met Museum API could not load a consistent page of search results. Please try again.',
+        undefined,
+        true,
+      );
     } catch (error) {
       // Note: Error is returned to user in the tool response below.
       // No need to log to stderr as it would leak implementation details in stdio mode.

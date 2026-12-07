@@ -124,7 +124,7 @@ export class MetMuseumApiClient {
   private readonly departmentsUrl: string =
     'https://collectionapi.metmuseum.org/public/collection/v1/departments';
   private readonly searchUrl: string =
-    'https://collectionapi.metmuseum.org/public/collection/v1/search';
+    'https://collectionapi.metmuseum.org/public/collection/v1.1/search';
   private readonly objectBaseUrl: string =
     'https://collectionapi.metmuseum.org/public/collection/v1/objects/';
   private readonly requestTimeoutMs: number = getMetApiTimeoutMs();
@@ -162,6 +162,8 @@ export class MetMuseumApiClient {
 
   public async searchObjects({
     q,
+    offset,
+    limit,
     hasImages,
     title,
     departmentId,
@@ -175,6 +177,8 @@ export class MetMuseumApiClient {
     dateEnd,
   }: {
     q: string;
+    offset: number;
+    limit: number;
     hasImages?: boolean;
     title?: boolean;
     departmentId?: number;
@@ -197,6 +201,8 @@ export class MetMuseumApiClient {
 
     const url = new URL(this.searchUrl);
     url.searchParams.set('q', q);
+    url.searchParams.set('offset', offset.toString());
+    url.searchParams.set('limit', limit.toString());
     if (hasImages) {
       url.searchParams.set('hasImages', 'true');
     }

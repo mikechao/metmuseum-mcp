@@ -42,9 +42,12 @@ export const DEFAULT_SEARCH_PAGE_SIZE = 12;
 export const DEFAULT_SEARCH_TOOL_PAGE_SIZE = 24;
 
 /**
- * Maximum page size allowed by the Met Museum API.
+ * Maximum page size exposed by the search-museum-objects tool.
  */
 export const MAX_SEARCH_PAGE_SIZE = 100;
+
+/** Maximum number of results accessible per query in The Met's search API. */
+export const MET_SEARCH_RESULT_WINDOW = 10_000;
 
 // ============================================================================
 // UI Concurrency

@@ -61,6 +61,9 @@ Lists all the valid departments at The Met
 
 Search for various objects in The Met based on the inputs.
 
+The tool reports the full match count. The Met's search API lets you browse the first 10,000 matching objects per query.
+The Met's result order can change between requests, so an object may appear on more than one page or be skipped while paging.
+
 - Inputs:
   - `q` (string): The search term e.g. sunflowers
   - `hasImages` (boolean, optional, default: false): Only search for objects with images

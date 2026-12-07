@@ -1,4 +1,4 @@
-import { DEFAULT_SEARCH_PAGE_SIZE } from '../../constants.js';
+import { DEFAULT_SEARCH_PAGE_SIZE, MET_SEARCH_RESULT_WINDOW } from '../../constants.js';
 import type { ObjectData } from '../shared/types.js';
 import type { ResultCard, SearchRequest } from './types.js';
 
@@ -135,9 +135,13 @@ export interface PaginationElements {
 
 export function updatePagination(state: AppState, elements: PaginationElements): void {
   const hasResults = state.totalResults > 0 && state.totalPages > 0;
+  const limitNote =
+    state.totalResults > MET_SEARCH_RESULT_WINDOW
+      ? ` · Browsing the first ${MET_SEARCH_RESULT_WINDOW.toLocaleString('en-US')} matches`
+      : '';
   elements.resultsPaginationEl.style.display = hasResults ? 'flex' : 'none';
   elements.pageInfoEl.textContent = hasResults
-    ? `Page ${state.currentPage} of ${state.totalPages}`
+    ? `Page ${state.currentPage} of ${state.totalPages}${limitNote}`
     : 'Page 0 of 0';
   elements.prevPageButton.disabled = !hasResults || state.isBusy || state.currentPage <= 1;
   elements.nextPageButton.disabled =

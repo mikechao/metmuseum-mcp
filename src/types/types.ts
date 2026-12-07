@@ -30,11 +30,15 @@ export const DepartmentsSchema = z.object({
 });
 
 export const SearchResponseSchema = z.object({
-  total: z.number().describe('The total number of publicly-available objects'),
+  total: z
+    .number()
+    .int()
+    .nonnegative()
+    .describe('Total number of matching objects across all pages'),
   objectIDs: z
     .array(z.number())
     .nullable()
-    .describe('An array containing the object ID of publicly-available object'),
+    .describe('Object IDs for the requested page, or null if the page is empty'),
 });
 
 const constituentSchema = z.object({
@@ -201,7 +205,7 @@ export const SearchMuseumObjectsStructuredContentSchema = z.object({
     .number()
     .int()
     .nonnegative()
-    .describe('Total number of pages available for this query'),
+    .describe("Pages available within The Met's search result limit"),
   objectIDs: z.array(z.number()).describe('Paginated list of object IDs for the current page'),
 });
 
