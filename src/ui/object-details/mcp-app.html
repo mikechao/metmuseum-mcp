@@ -10,6 +10,7 @@
       :root {
         --placeholder: var(--image-placeholder);
         --error: var(--error-color);
+        scrollbar-gutter: stable;
       }
 
       html,
@@ -48,7 +49,8 @@
       .image-wrap {
         position: relative;
         margin: 0;
-        min-height: clamp(300px, 66vh, 860px);
+        /* The host fits the frame to the content height, so size the artwork by width. */
+        min-height: clamp(250px, 50vw, 520px);
         border-bottom: 1px solid var(--line);
         overflow: hidden;
       }
@@ -76,22 +78,18 @@
       .image-wrap img {
         width: auto;
         max-width: min(98%, 1080px);
-        max-height: clamp(340px, 66vh, 860px);
+        max-height: clamp(340px, 75vw, 860px);
         object-fit: contain;
         display: block;
         background: var(--placeholder);
         border: 1px solid var(--line);
         border-radius: 10px;
         box-shadow: 0 16px 34px rgba(0, 0, 0, 0.24);
-        transition:
-          max-height 160ms ease,
-          max-width 160ms ease;
       }
 
       .image-fallback {
         width: min(98%, 1080px);
-        max-height: clamp(340px, 66vh, 860px);
-        min-height: clamp(240px, 50vh, 520px);
+        min-height: clamp(180px, 40vw, 360px);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -235,21 +233,8 @@
           padding: 8px;
         }
 
-        .image-wrap {
-          min-height: clamp(250px, 58vh, 540px);
-        }
-
         .image-stage {
           padding: 10px;
-        }
-
-        .image-wrap img {
-          max-height: min(64vh, 560px);
-        }
-
-        .image-fallback {
-          max-height: min(64vh, 560px);
-          min-height: min(40vh, 300px);
         }
 
         .body {
