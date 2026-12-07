@@ -11,9 +11,7 @@ jobs:
       artifact-id: ${{ steps.artifacts.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 10
+      - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -35,7 +33,7 @@ jobs:
           stage="$(mktemp -d "$RUNNER_TEMP/mcpb-stage.XXXXXX")"
           unpacked="$(mktemp -d "$RUNNER_TEMP/mcpb-unpacked.XXXXXX")"
           cp -R dist LICENSE README.md manifest.json package.json pnpm-lock.yaml "$stage/"
-          pnpm --dir "$stage" install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
+          pnpm --dir "$stage" install --prod --frozen-lockfile --ignore-scripts --node-linker=hoisted
           rm "$stage/pnpm-lock.yaml"
           bundle="$RUNNER_TEMP/release/metmuseum-mcp.mcpb"
           mcpb pack "$stage" "$bundle"

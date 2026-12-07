@@ -8,7 +8,7 @@ WORKDIR /app
 RUN npm install --global corepack@0.36.0 && corepack enable
 
 # Copy package files and install dependencies without running scripts
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy TypeScript configuration and source code
