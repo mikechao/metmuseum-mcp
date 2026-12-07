@@ -38,8 +38,8 @@
   },
   "scripts": {
     "versions:check": "node scripts/sync-versions.mjs",
-    "prebuild": "pnpm run lint:check && shx rm -rf dist",
-    "build": "tsc && node scripts/build-ui.mjs && shx chmod +x dist/*.js",
+    "prebuild": "pnpm run lint:check && node scripts/clean-build.mjs",
+    "build": "tsc && node scripts/build-ui.mjs && node scripts/set-build-permissions.mjs",
     "lint": "biome check --write .",
     "lint:check": "biome check .",
     "typecheck": "tsc --noEmit",
@@ -60,7 +60,6 @@
     "@types/express": "5.0.6",
     "@types/node": "^22.14.0",
     "esbuild": "^0.24.2",
-    "shx": "^0.4.0",
     "typescript": "7.0.2"
   }
 }
