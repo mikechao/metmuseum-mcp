@@ -1,10 +1,14 @@
 name: Publish to NPM
 on:
   release:
-    types: [created]
+    types: [published]
 jobs:
-  publish-to-npm:
+  prepare-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.artifacts.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v2
@@ -14,57 +18,89 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Check release versions and tag
+        run: node scripts/sync-versions.mjs "$GITHUB_REF_NAME"
+      - name: Install dependencies and build 🔧
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Pack npm tarball
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          npm pack --pack-destination "$RUNNER_TEMP/release"
+      - name: Install Anthropic MCPB CLI
+        run: pnpm add -g @anthropic-ai/mcpb@2.1.2
+      - name: Package and verify standalone MCPB
+        run: |
+          stage="$(mktemp -d "$RUNNER_TEMP/mcpb-stage.XXXXXX")"
+          unpacked="$(mktemp -d "$RUNNER_TEMP/mcpb-unpacked.XXXXXX")"
+          cp -R dist LICENSE README.md manifest.json package.json pnpm-lock.yaml "$stage/"
+          pnpm --dir "$stage" install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
+          rm "$stage/pnpm-lock.yaml"
+          bundle="$RUNNER_TEMP/release/metmuseum-mcp.mcpb"
+          mcpb pack "$stage" "$bundle"
+          unzip -q "$bundle" -d "$unpacked"
+          node scripts/smoke-mcpb.mjs "$unpacked"
+
+          # Keep the published archive intact and alter only the disposable extraction.
+          printf '%s\n' '<!doctype html><title>Met Explorer</title><p>Placeholder</p>' > "$unpacked/dist/ui/met-explorer/mcp-app.html"
+          if node scripts/smoke-mcpb.mjs "$unpacked" > "$unpacked/placeholder-test.log" 2>&1; then
+            echo 'MCPB smoke test accepted a placeholder App.' >&2
+            exit 1
+          fi
+          if ! grep -qF 'ui://met/explorer.html must match the built App HTML' "$unpacked/placeholder-test.log"; then
+            cat "$unpacked/placeholder-test.log"
+            exit 1
+          fi
+          echo 'MCPB smoke test rejected the placeholder App.'
+      - name: Save release artifacts
+        uses: actions/upload-artifact@v4
+        id: artifacts
+        with:
+          name: release-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+
+  publish-to-npm:
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.prepare-release.outputs.artifact-id }}
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
       - name: Prepare npm config for trusted publishing
         run: |
           echo "registry=https://registry.npmjs.org/" > "$RUNNER_TEMP/npmrc"
           npm config delete //registry.npmjs.org/:_authToken || true
-      - name: Install dependencies and build 🔧
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm run versions:check || (echo "Version check failed" && exit 1)
-          pnpm run build || (echo "Build failed" && exit 1)
       - name: Publish to NPM 📦
-        run: npm publish --provenance
+        run: node scripts/publish-npm.mjs "$RUNNER_TEMP"/release/metmuseum-mcp-*.tgz
         env:
           NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
-    permissions:
-      contents: read
-      id-token: write
 
-  create-mcpb-release:
-    needs: publish-to-npm
+  upload-mcpb-release:
+    needs: [prepare-release, publish-to-npm]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
+      - uses: actions/download-artifact@v4
         with:
-          version: 10
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies and build 🔧
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm run versions:check || (echo "Version check failed" && exit 1)
-          pnpm run build || (echo "Build failed" && exit 1)
-      - name: Install Anthropic MCPB CLI
-        run: pnpm add -g @anthropic-ai/mcpb
-      - name: Clean for MCPB packaging
-        run: |
-          rm -rf node_modules
-      - name: Create MCPB file
-        run: mcpb pack
-      - name: Debug MCPB file
-        run: |
-          ls -la *.mcpb || echo "No .mcpb files found"
-          find . -name "*.mcpb" -type f || echo "No .mcpb files found in subdirectories"
+          artifact-ids: ${{ needs.prepare-release.outputs.artifact-id }}
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
       - name: Upload MCPB to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: ./metmuseum-mcp.mcpb
+          files: ${{ runner.temp }}/release/metmuseum-mcp.mcpb
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    permissions:
-      contents: write
-      id-token: write

@@ -16,14 +16,18 @@ const origin = `https://${originHost}`;
 const toolList = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
 const bodyLimit = 100 * 1024;
 
-function post(port, path, body = toolList, headers = {}) {
+function send(
+  port,
+  path,
+  { method = 'POST', body = method === 'POST' ? toolList : '', headers } = {},
+) {
   return new Promise((resolve, reject) => {
     const req = request(
       {
         host,
         port,
         path,
-        method: 'POST',
+        method,
         headers: {
           accept: 'application/json, text/event-stream',
           'content-type': 'application/json',
@@ -37,7 +41,7 @@ function post(port, path, body = toolList, headers = {}) {
         res.setEncoding('utf8').on('data', chunk => {
           text += chunk;
         });
-        res.once('end', () => resolve({ status: res.statusCode, text }));
+        res.once('end', () => resolve({ status: res.statusCode, headers: res.headers, text }));
         res.once('error', reject);
       },
     );
@@ -48,21 +52,26 @@ function post(port, path, body = toolList, headers = {}) {
 
 async function checkHttpEndpoint(port) {
   for (const path of ['/MCP/?source=proxy', `http://${host}:${port}/mcp?source=proxy`]) {
-    const proxied = await post(port, path, toolList, { origin });
+    const proxied = await send(port, path, { headers: { origin } });
     assert.equal(proxied.status, 200, proxied.text);
     assert.match(proxied.text, /list-departments/);
   }
 
-  const wrongHost = await post(port, '/mcp', toolList, { host: originHost, origin });
+  const wrongHost = await send(port, '/mcp', { headers: { host: originHost, origin } });
   assert.equal(wrongHost.status, 403);
   for (const invalidOrigin of ['', `http://${host}:${port}`, `${origin}/`]) {
-    assert.equal((await post(port, '/mcp', toolList, { origin: invalidOrigin })).status, 403);
+    assert.equal((await send(port, '/mcp', { headers: { origin: invalidOrigin } })).status, 403);
   }
   for (const path of ['/elsewhere', '/prefix/../mcp', '/prefix/%2e%2e/mcp']) {
-    assert.equal((await post(port, path)).status, 404, path);
+    assert.equal((await send(port, path)).status, 404, path);
   }
 
-  assert.equal((await post(port, '/mcp', '{invalid')).status, 400);
+  assert.equal((await send(port, '/mcp', { body: '{invalid' })).status, 400);
+  for (const method of ['TRACE', 'GET', 'DELETE']) {
+    const rejected = await send(port, '/mcp', { method });
+    assert.equal(rejected.status, 405, method);
+    assert.equal(rejected.headers.allow, 'POST', method);
+  }
 }
 
 async function checkJsonUploads(port) {
@@ -74,14 +83,17 @@ async function checkJsonUploads(port) {
   ];
   for (const [encoding, encode] of encodings) {
     const headers = { 'content-encoding': encoding };
-    const atLimit = await post(port, '/mcp', encode(toolList.padEnd(bodyLimit)), headers);
+    const atLimit = await send(port, '/mcp', { body: encode(toolList.padEnd(bodyLimit)), headers });
     assert.equal(atLimit.status, 200, encoding);
     assert.match(atLimit.text, /list-departments/);
-    const overLimit = await post(port, '/mcp', encode(toolList.padEnd(bodyLimit + 1)), headers);
+    const overLimit = await send(port, '/mcp', {
+      body: encode(toolList.padEnd(bodyLimit + 1)),
+      headers,
+    });
     assert.equal(overLimit.status, 413, encoding);
   }
   assert.equal(
-    (await post(port, '/mcp', toolList, { 'content-encoding': 'unsupported' })).status,
+    (await send(port, '/mcp', { headers: { 'content-encoding': 'unsupported' } })).status,
     415,
   );
 
@@ -98,8 +110,9 @@ async function checkJsonUploads(port) {
     ['utf-16le', littleEndian],
     ['utf-16be', bigEndian],
   ]) {
-    const result = await post(port, '/mcp', body, {
-      'content-type': `application/json; charset=${charset}`,
+    const result = await send(port, '/mcp', {
+      body,
+      headers: { 'content-type': `application/json; charset=${charset}` },
     });
     assert.equal(result.status, 200, charset);
     assert.match(result.text, /café/);

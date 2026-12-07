@@ -1,6 +1,6 @@
 /**
- * Checks that package.json and manifest.json versions match.
- * Run with: node scripts/sync-versions.mjs
+ * Checks that package.json and manifest.json versions match, including a release tag if supplied.
+ * Run with: node scripts/sync-versions.mjs [release-tag]
  */
 
 import * as fs from 'node:fs';
@@ -35,6 +35,13 @@ if (packageVersion !== manifestVersion) {
   console.error(`   package.json version:  ${packageVersion}`);
   console.error(`   manifest.json version: ${manifestVersion}`);
   console.error('   Update manifest.json to match package.json before releasing.');
+  process.exit(1);
+}
+
+const releaseTag = process.argv[2];
+const expectedTag = `v${packageVersion}`;
+if (releaseTag !== undefined && releaseTag !== expectedTag) {
+  console.error(`❌ Release tag ${JSON.stringify(releaseTag)} must be ${expectedTag}.`);
   process.exit(1);
 }
 

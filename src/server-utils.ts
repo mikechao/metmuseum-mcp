@@ -82,6 +82,21 @@ async function startStreamableHttpServer(createServer: () => McpServer): Promise
       next();
     },
     originValidation(allowedOrigins),
+    (request, response, next) => {
+      // Reject methods such as TRACE before the adapter constructs a Fetch Request.
+      if (!['POST', 'GET', 'DELETE'].includes(request.method)) {
+        response
+          .set('Allow', 'POST')
+          .status(405)
+          .json({
+            jsonrpc: '2.0',
+            error: { code: -32000, message: 'Method not allowed.' },
+            id: null,
+          });
+        return;
+      }
+      next();
+    },
     express.json({ limit: MAX_REQUEST_BODY_SIZE }),
     (request, response) => {
       // The Node adapter builds the URL from Host and expects a path here.
