@@ -1,6 +1,7 @@
 import type { App } from '@modelcontextprotocol/ext-apps';
 import type { ObjectData } from '../shared/types.js';
 import { errorToMessage, stringOrFallback } from '../shared/utils.js';
+import { syncSharedArtworkToWidgetState } from './context-sync.js';
 import type { AppState } from './state.js';
 
 interface StatusCallback {
@@ -76,11 +77,12 @@ function markObjectAsAdded(state: AddSelectedObjectToContextState, objectData: O
   }
 
   state.addedContextObjectIds.add(objectId);
+  syncSharedArtworkToWidgetState(objectData);
 }
 
 function buildObjectContextText(objectData: ObjectData): string {
   const lines = [
-    'Met Museum object added from Met Explorer:',
+    'The user shared this Met Museum artwork using "Add to conversation" in Met Explorer.',
     `- Object ID: ${stringOrFallback(
       objectData.objectID === undefined ? undefined : String(objectData.objectID),
       'Unknown',

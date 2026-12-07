@@ -10,6 +10,7 @@ export class OpenMetExplorerTool {
     'Open the interactive Met Explorer app for browsing and filtering objects. ' +
     'For exploration intents, pass q so the app can run a live search on open. ' +
     'After opening, keep your chat handoff short and UI-focused. ' +
+    'Use artwork explicitly shared through Add to conversation to resolve ambiguous follow-ups about what the user is looking at. ' +
     'For deeper details on a specific object ID, prefer get-museum-object.';
 
   public readonly resourceUri: string = 'ui://met/explorer.html';
@@ -56,17 +57,12 @@ Assistant response style after opening this app:
 - Mention only existing controls/features: search query, department filter, "Has images", "Title only", pagination, selecting a result card, and "Add to conversation".
 - Do not claim unsupported features (for example timeline mode, side-by-side compare, zoom controls, date filter, medium filter, or on-view filter) unless they are actually present in context.
 - If q was provided, acknowledge that the explorer is already seeded with that query.
-- When visible results context is present, explicitly state that you can use the currently visible results to curate a shortlist.
 
 Explorer context handling:
-- The app attempts to provide visible search results in context while users browse (host capabilities vary).
-- When results context is present, and the user refers to "these results," "the results," or "what I see," use that explorer data directly without additional tool calls.
-- For curation, summaries, must-see lists, or walkthrough requests, default to the explorer's context data unless the user explicitly asks for a new or different search.
-- For curated recommendations, prioritize the currently visible results first and name specific titles/object IDs from that context.
-- Treat titles and object IDs from the explorer as source of truth. Do not invent IDs or titles not present in the context.
-- Call get-museum-object only when the user asks to go deeper on a specific item or requests image-level detail.
-- Ask the user to click "Add to conversation" when they want a selected object used in chat.
-- If image context is missing, call get-museum-object with {"objectId": <id>, "returnImage": true}.`,
+- For ambiguous follow-ups about what the user is looking at, use the artwork they shared through "Add to conversation" if it is in context. If only a search results snapshot is available, summarize those results.
+- Describe visual details from the artwork's image. If the user asks about visual details and you have the object ID but lack the image, call get-museum-object with {"objectId": <id>, "returnImage": true}.
+- If the user refers to a selection you cannot identify, ask which artwork they mean.
+- When the user asks about the existing search results, use the available results snapshot and cite titles and object IDs from it.`,
         },
       ],
       structuredContent,

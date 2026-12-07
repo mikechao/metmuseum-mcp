@@ -1,4 +1,5 @@
 import type { App } from '@modelcontextprotocol/ext-apps';
+import type { ObjectData } from '../shared/types.js';
 import { isNonNullObject } from '../shared/utils.js';
 import type { AppState } from './state.js';
 
@@ -50,17 +51,7 @@ function buildSearchResultsContextText(state: SearchResultsContextSyncState): st
     .map(result => `- ${result.objectID} | ${result.title} | ${result.artistDisplayName}`)
     .join('\n');
 
-  return [
-    `Met Explorer results for ${queryLine}`,
-    pageLine,
-    '',
-    resultLines,
-    '',
-    'These results are already available — no need to call search-museum-objects for this data.',
-    'In your response, state explicitly that you can see the current visible results.',
-    'Say this naturally in your own words (no fixed template sentence required).',
-    'You can curate recommendations directly from these visible results and cite titles/object IDs from this list.',
-  ].join('\n');
+  return ['Met Explorer search results snapshot', queryLine, pageLine, '', resultLines].join('\n');
 }
 
 function buildSearchResultsStructuredPayload(
@@ -106,7 +97,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 function getOpenAIWidgetApi(): OpenAIWidgetApi | null {
-  const candidate = (window as Window & { openai?: unknown }).openai;
+  const candidate = (globalThis.window as (Window & { openai?: unknown }) | undefined)?.openai;
   if (!candidate || typeof candidate !== 'object') {
     return null;
   }
@@ -140,8 +131,8 @@ function syncResultsToOpenAIWidgetState(
   openAIWidget.setWidgetState({
     ...currentWidgetState,
     modelContent: {
+      ...asRecord(currentWidgetState.modelContent),
       source: 'met-explorer-app',
-      type: 'visible-results-page',
       summary: text,
       visibleResults: structuredContent,
     },
@@ -154,6 +145,33 @@ function syncResultsToOpenAIWidgetState(
       },
     },
   });
+}
+
+export function syncSharedArtworkToWidgetState(objectData: ObjectData): void {
+  try {
+    const openAIWidget = getOpenAIWidgetApi();
+    if (!openAIWidget) {
+      return;
+    }
+
+    const currentWidgetState = asRecord(openAIWidget.widgetState);
+    openAIWidget.setWidgetState({
+      ...currentWidgetState,
+      modelContent: {
+        ...asRecord(currentWidgetState.modelContent),
+        source: 'met-explorer-app',
+        sharedArtwork: {
+          objectID: objectData.objectID,
+          title: objectData.title,
+          artistDisplayName: objectData.artistDisplayName,
+          summary:
+            'The user explicitly added this artwork to the conversation. Use it for ambiguous follow-ups about what the user is looking at. For visual questions, if the image is unavailable, call get-museum-object with this object ID and returnImage=true.',
+        },
+      },
+    });
+  } catch (error) {
+    console.warn('Failed to sync shared artwork via OpenAI widget state:', error);
+  }
 }
 
 async function trySyncSearchResultsContext(
