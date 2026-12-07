@@ -1,7 +1,11 @@
 import process from 'node:process';
 import { hostHeaderValidation, originValidation } from '@modelcontextprotocol/express';
 import { toNodeHandler } from '@modelcontextprotocol/node';
-import { createMcpHandler, type McpServer } from '@modelcontextprotocol/server';
+import {
+  createMcpHandler,
+  type McpServerFactory,
+  ProtocolErrorCode,
+} from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import express from 'express';
 
@@ -17,7 +21,7 @@ function isSerializedOrigin(origin: string): boolean {
 }
 
 export async function startServer(
-  createServer: () => McpServer,
+  createServer: McpServerFactory,
   isHttp: boolean = false,
 ): Promise<void> {
   if (isHttp) {
@@ -27,7 +31,7 @@ export async function startServer(
   }
 }
 
-function startStdioServer(createServer: () => McpServer): void {
+function startStdioServer(createServer: McpServerFactory): void {
   const server = serveStdio(createServer, {
     legacy: 'serve',
     onerror: error => console.error('[MCP Stdio Error]', error),
@@ -45,7 +49,7 @@ function startStdioServer(createServer: () => McpServer): void {
   process.once('SIGTERM', shutdown);
 }
 
-async function startStreamableHttpServer(createServer: () => McpServer): Promise<void> {
+async function startStreamableHttpServer(createServer: McpServerFactory): Promise<void> {
   const port = Number.parseInt(process.env.PORT ?? '3001', 10);
   const hostname = process.env.HOST ?? '127.0.0.1';
   const configuredHosts = (process.env.ALLOWED_HOSTS ?? '')
@@ -65,6 +69,8 @@ async function startStreamableHttpServer(createServer: () => McpServer): Promise
   });
 
   const handleRequest = toNodeHandler(handler, { maxRequestBodySize: MAX_REQUEST_BODY_SIZE });
+  // Let the SDK validate any syntactically valid JSON, including scalar values.
+  const parseJson = express.json({ limit: MAX_REQUEST_BODY_SIZE, strict: false });
   const app = express();
   app.use(hostHeaderValidation(allowedHosts));
   app.all(
@@ -97,7 +103,19 @@ async function startStreamableHttpServer(createServer: () => McpServer): Promise
       }
       next();
     },
-    express.json({ limit: MAX_REQUEST_BODY_SIZE }),
+    (request, response, next) => {
+      parseJson(request, response, (error?: unknown) => {
+        if (!error || typeof error !== 'object' || !('status' in error) || error.status !== 400) {
+          next(error);
+          return;
+        }
+        response.status(400).json({
+          jsonrpc: '2.0',
+          error: { code: ProtocolErrorCode.ParseError, message: 'Parse error: Invalid JSON' },
+          id: null,
+        });
+      });
+    },
     (request, response) => {
       // The Node adapter builds the URL from Host and expects a path here.
       request.url = request.url.replace(/^https?:\/\/[^/?#]*/i, '');

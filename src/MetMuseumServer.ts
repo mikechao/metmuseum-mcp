@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
-import { McpServer } from '@modelcontextprotocol/server';
+import { type McpRequestContext, McpServer } from '@modelcontextprotocol/server';
 import { MetMuseumApiClient } from './api/MetMuseumApiClient.js';
 import { ListResourcesHandler } from './handlers/ListResourcesHandler.js';
 import { ReadResourceHandler } from './handlers/ReadResourceHandler.js';
@@ -34,7 +34,7 @@ function resolveServerVersion(): string {
 
 const SERVER_VERSION = resolveServerVersion();
 
-export function createMetMuseumServer(): McpServer {
+export function createMetMuseumServer({ era }: McpRequestContext): McpServer {
   const server = new McpServer(
     {
       name: 'met-museum-mcp',
@@ -60,10 +60,10 @@ export function createMetMuseumServer(): McpServer {
     openMetExplorerAppResource,
     getMuseumObjectAppResource,
   ]);
-  const readResourceHandler = new ReadResourceHandler([
-    openMetExplorerAppResource,
-    getMuseumObjectAppResource,
-  ]);
+  const readResourceHandler = new ReadResourceHandler(
+    [openMetExplorerAppResource, getMuseumObjectAppResource],
+    era,
+  );
 
   setupErrorHandling(server);
   setupTools(

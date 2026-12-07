@@ -66,7 +66,20 @@ async function checkHttpEndpoint(port) {
     assert.equal((await send(port, path)).status, 404, path);
   }
 
-  assert.equal((await send(port, '/mcp', { body: '{invalid' })).status, 400);
+  for (const headers of [{}, { 'mcp-protocol-version': '2026-07-28' }]) {
+    for (const [body, code] of [
+      ['{invalid', -32700],
+      ['null', -32600],
+    ]) {
+      const rejected = await send(port, '/mcp', { body, headers });
+      assert.equal(rejected.status, 400, body);
+      assert.match(rejected.headers['content-type'], /^application\/json\b/i, body);
+      const reply = JSON.parse(rejected.text);
+      assert.equal(reply.jsonrpc, '2.0');
+      assert.equal(reply.id, null);
+      assert.equal(reply.error.code, code, body);
+    }
+  }
   for (const method of ['TRACE', 'GET', 'DELETE']) {
     const rejected = await send(port, '/mcp', { method });
     assert.equal(rejected.status, 405, method);
@@ -119,10 +132,10 @@ async function checkJsonUploads(port) {
   }
 }
 
-async function checkMcpClient(port) {
+async function checkMcpClient(port, mode, missingResourceCode) {
   const client = new Client(
     { name: 'met-http-smoke', version: '1.0.0' },
-    { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+    { versionNegotiation: { mode } },
   );
   const transport = new StreamableHTTPClientTransport(new URL(`http://${host}:${port}/mcp`));
   try {
@@ -134,6 +147,9 @@ async function checkMcpClient(port) {
       arguments: { q: 'café' },
     });
     assert.equal(result.structuredContent?.initialState.q, 'café');
+    await assert.rejects(client.readResource({ uri: 'ui://met/unknown.html' }), {
+      code: missingResourceCode,
+    });
   } finally {
     await client.close();
   }
@@ -161,7 +177,8 @@ try {
   assert.match(String(output), /Met Museum MCP server running on/);
   await checkHttpEndpoint(port);
   await checkJsonUploads(port);
-  await checkMcpClient(port);
+  await checkMcpClient(port, 'legacy', -32600);
+  await checkMcpClient(port, { pin: '2026-07-28' }, -32602);
   console.log('Streamable HTTP smoke checks passed.');
 } finally {
   server.kill();

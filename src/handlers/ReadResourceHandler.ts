@@ -1,5 +1,11 @@
-import type { ReadResourceRequest, ReadResourceResult } from '@modelcontextprotocol/server';
-import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
+import {
+  type ProtocolEra,
+  ProtocolError,
+  ProtocolErrorCode,
+  type ReadResourceRequest,
+  type ReadResourceResult,
+  ResourceNotFoundError,
+} from '@modelcontextprotocol/server';
 import type { AppResource } from '../types/types.js';
 
 const APP_CSP_RESOURCE_DOMAINS = ['https://images.metmuseum.org', 'data:'];
@@ -12,9 +18,11 @@ const READ_RESOURCE_ERROR_MESSAGE =
 
 export class ReadResourceHandler {
   private readonly appResources: AppResource[];
+  private readonly era: ProtocolEra;
 
-  constructor(appResources: AppResource[]) {
+  constructor(appResources: AppResource[], era: ProtocolEra) {
     this.appResources = appResources;
+    this.era = era;
   }
 
   public async handleReadResource(request: ReadResourceRequest): Promise<ReadResourceResult> {
@@ -22,6 +30,7 @@ export class ReadResourceHandler {
     const resource = this.appResources.find(candidate => candidate.uri === uri);
 
     if (!resource) {
+      if (this.era === 'modern') throw new ResourceNotFoundError(uri);
       throw new ProtocolError(ProtocolErrorCode.InvalidRequest, `Resource not found: ${uri}`);
     }
 
