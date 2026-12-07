@@ -2,7 +2,7 @@ import type { App } from '@modelcontextprotocol/ext-apps';
 import { isNonNullObject } from '../shared/utils.js';
 import type { AppState } from './state.js';
 
-interface SearchResultsContextPayload {
+type SearchResultsContextPayload = {
   source: 'met-explorer-app';
   type: 'visible-results-page';
   query: string;
@@ -19,7 +19,7 @@ interface SearchResultsContextPayload {
     artistDisplayName: string;
     department: string;
   }>;
-}
+};
 
 interface OpenAIWidgetApi {
   widgetState?: unknown;

@@ -1,9 +1,20 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
 import process from 'node:process';
-import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { hostHeaderValidation, originValidation } from '@modelcontextprotocol/express';
+import { toNodeHandler } from '@modelcontextprotocol/node';
+import { createMcpHandler, type McpServer } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import express from 'express';
+
+const MAX_REQUEST_BODY_SIZE = 100 * 1024;
+
+function isSerializedOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return Boolean(url.host) && !origin.includes('%') && origin === `${url.protocol}//${url.host}`;
+  } catch {
+    return false;
+  }
+}
 
 export async function startServer(
   createServer: () => McpServer,
@@ -12,89 +23,88 @@ export async function startServer(
   if (isHttp) {
     await startStreamableHttpServer(createServer);
   } else {
-    await startStdioServer(createServer);
+    startStdioServer(createServer);
   }
 }
 
-export async function startStdioServer(createServer: () => McpServer): Promise<void> {
-  const server = createServer();
-  await server.connect(new StdioServerTransport());
+function startStdioServer(createServer: () => McpServer): void {
+  const server = serveStdio(createServer, {
+    legacy: 'serve',
+    onerror: error => console.error('[MCP Stdio Error]', error),
+  });
   console.error('Met Museum MCP server running on stdio');
 
   const shutdown = () => {
     server
       .close()
-      .catch(error => {
-        console.error('[MCP Shutdown Error]', error);
-      })
-      .finally(() => {
-        process.exit(0);
-      });
+      .catch(error => console.error('[MCP Shutdown Error]', error))
+      .finally(() => process.exit(0));
   };
 
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 }
 
-export async function startStreamableHttpServer(createServer: () => McpServer): Promise<void> {
+async function startStreamableHttpServer(createServer: () => McpServer): Promise<void> {
   const port = Number.parseInt(process.env.PORT ?? '3001', 10);
-  const host = process.env.HOST ?? '127.0.0.1';
-  const allowedHostsEnv = process.env.ALLOWED_HOSTS;
-  const defaultAllowedHosts = ['localhost', '127.0.0.1'];
-  const allowedHosts = allowedHostsEnv
-    ? allowedHostsEnv
-        .split(',')
-        .map(value => value.trim())
-        .filter(Boolean)
-    : defaultAllowedHosts;
+  const hostname = process.env.HOST ?? '127.0.0.1';
+  const configuredHosts = (process.env.ALLOWED_HOSTS ?? '')
+    .split(',')
+    .map(value => value.trim())
+    .filter(Boolean);
+  const allowedHosts = configuredHosts.length ? configuredHosts : ['localhost', '127.0.0.1'];
+  const configuredOrigins = process.env.ALLOWED_ORIGINS?.split(',')
+    .map(value => value.trim())
+    .filter(Boolean);
+  const allowedOrigins = configuredOrigins?.length ? configuredOrigins : allowedHosts;
 
-  const expressApp = createMcpExpressApp({
-    host,
-    allowedHosts: allowedHosts.length ? allowedHosts : undefined,
+  const handler = createMcpHandler(createServer, {
+    legacy: 'stateless',
+    maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
+    onerror: error => console.error('[MCP HTTP Error]', error),
   });
 
-  expressApp.all('/mcp', async (req: IncomingMessage & { body?: unknown }, res: ServerResponse) => {
-    const server = createServer();
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-    });
-
-    res.on('close', () => {
-      transport.close().catch(() => {});
-      server.close().catch(() => {});
-    });
-
-    try {
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
-    } catch (error) {
-      console.error('[MCP HTTP Error]', error);
-      if (!res.headersSent) {
-        const body = JSON.stringify({
+  const handleRequest = toNodeHandler(handler, { maxRequestBodySize: MAX_REQUEST_BODY_SIZE });
+  const app = express();
+  app.use(hostHeaderValidation(allowedHosts));
+  app.all(
+    '/mcp',
+    (request, response, next) => {
+      const origin = request.headers.origin;
+      if (origin !== undefined && !isSerializedOrigin(origin)) {
+        response.status(403).json({
           jsonrpc: '2.0',
-          error: { code: -32603, message: 'Internal server error' },
+          error: { code: -32000, message: 'Invalid Origin header' },
           id: null,
         });
-        res.writeHead(500, { 'content-type': 'application/json' });
-        res.end(body);
+        return;
       }
-    }
-  });
+      next();
+    },
+    originValidation(allowedOrigins),
+    express.json({ limit: MAX_REQUEST_BODY_SIZE }),
+    (request, response) => {
+      // The Node adapter builds the URL from Host and expects a path here.
+      request.url = request.url.replace(/^https?:\/\/[^/?#]*/i, '');
+      return handleRequest(request, response, request.body);
+    },
+  );
 
-  const httpServer = expressApp.listen(port, host, () => {
-    console.error(`Met Museum MCP server running on http://${host}:${port}/mcp`);
-  });
-
-  const shutdown = () => {
-    console.error('\nShutting down...');
-    httpServer.close(() => process.exit(0));
-  };
-
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
-
+  const httpServer = app.listen(port, hostname);
   await new Promise<void>((resolve, reject) => {
     httpServer.once('listening', resolve);
     httpServer.once('error', reject);
   });
+  console.error(`Met Museum MCP server running on http://${hostname}:${port}/mcp`);
+
+  const shutdown = () => {
+    console.error('\nShutting down...');
+    handler
+      .close()
+      .catch(error => console.error('[MCP Shutdown Error]', error))
+      .finally(() => httpServer.close(() => process.exit(0)));
+  };
+
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 }

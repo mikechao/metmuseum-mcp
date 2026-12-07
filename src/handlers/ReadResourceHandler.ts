@@ -1,5 +1,5 @@
-import type { ReadResourceRequest, ReadResourceResult } from '@modelcontextprotocol/sdk/types.js';
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
+import type { ReadResourceRequest, ReadResourceResult } from '@modelcontextprotocol/server';
+import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
 import type { AppResource } from '../types/types.js';
 
 const APP_CSP_RESOURCE_DOMAINS = ['https://images.metmuseum.org', 'data:'];
@@ -22,7 +22,7 @@ export class ReadResourceHandler {
     const resource = this.appResources.find(candidate => candidate.uri === uri);
 
     if (!resource) {
-      throw new McpError(ErrorCode.InvalidRequest, `Resource not found: ${uri}`);
+      throw new ProtocolError(ProtocolErrorCode.InvalidRequest, `Resource not found: ${uri}`);
     }
 
     let html: string;
@@ -34,11 +34,11 @@ export class ReadResourceHandler {
           uri,
           cause: error.message,
         });
-        throw new McpError(ErrorCode.InternalError, MISSING_UI_BUNDLE_USER_MESSAGE);
+        throw new ProtocolError(ProtocolErrorCode.InternalError, MISSING_UI_BUNDLE_USER_MESSAGE);
       }
 
       console.error('[ReadResourceHandler] Failed to read resource:', { uri, error });
-      throw new McpError(ErrorCode.InternalError, READ_RESOURCE_ERROR_MESSAGE);
+      throw new ProtocolError(ProtocolErrorCode.InternalError, READ_RESOURCE_ERROR_MESSAGE);
     }
 
     return {

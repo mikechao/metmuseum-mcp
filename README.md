@@ -137,7 +137,7 @@ There are now [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps) i
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) v18 or later
+- [Node.js](https://nodejs.org/) v20 or later
 
 ## Quick Start
 
@@ -192,13 +192,16 @@ The server listens on:
 http://localhost:3001/mcp
 ```
 
+Send request bodies as `application/json`. Express accepts gzip, deflate, and Brotli request compression and enforces a 100 KiB limit on the decompressed body.
+
 You can control HTTP server behavior with environment variables:
 
 | Variable        | Default               | Description                                                                                               |
 | --------------- | --------------------- | --------------------------------------------------------------------------------------------------------- |
 | `PORT`          | `3001`                | HTTP port used by the Streamable HTTP server.                                                             |
 | `HOST`          | `127.0.0.1`           | Network interface the HTTP server binds to.                                                               |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated host allowlist for host header validation (example: `localhost,127.0.0.1,my-domain.com`). |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated hostnames allowed in the `Host` header. |
+| `ALLOWED_ORIGINS` | Same as `ALLOWED_HOSTS` | Comma-separated hostnames allowed in the `Origin` header when present. For example, set `ALLOWED_ORIGINS=museum.example` if a reverse proxy forwards `Host: localhost:3001` and the browser sends `Origin: https://museum.example`. |
 
 Example:
 
@@ -330,6 +333,8 @@ pnpm run check
 ```
 
 For non-interactive shells/CI runners, use `CI=true pnpm install --frozen-lockfile`.
+
+After building, run `node scripts/smoke-http.mjs` to verify Streamable HTTP locally.
 
 ## Contributing
 

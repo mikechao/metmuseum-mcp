@@ -1,10 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import {
-  ListResourcesRequestSchema,
-  ReadResourceRequestSchema,
-} from '@modelcontextprotocol/sdk/types.js';
+import { McpServer } from '@modelcontextprotocol/server';
 import { MetMuseumApiClient } from './api/MetMuseumApiClient.js';
 import { ListResourcesHandler } from './handlers/ListResourcesHandler.js';
 import { ReadResourceHandler } from './handlers/ReadResourceHandler.js';
@@ -96,8 +92,8 @@ function setupTools(
     listDepartments.name,
     {
       description: listDepartments.description,
-      inputSchema: listDepartments.inputSchema.shape,
-      outputSchema: DepartmentsSchema.shape,
+      inputSchema: listDepartments.inputSchema,
+      outputSchema: DepartmentsSchema,
       annotations: {
         title: 'List Met Departments',
         readOnlyHint: true,
@@ -118,8 +114,8 @@ function setupTools(
     search.name,
     {
       description: search.description,
-      inputSchema: search.inputSchema.shape,
-      outputSchema: SearchMuseumObjectsStructuredContentSchema.shape,
+      inputSchema: search.inputSchema,
+      outputSchema: SearchMuseumObjectsStructuredContentSchema,
       annotations: {
         title: 'Search Met Museum Objects',
         readOnlyHint: true,
@@ -140,8 +136,8 @@ function setupTools(
     getMuseumObject.name,
     {
       description: getMuseumObject.description,
-      inputSchema: getMuseumObject.inputSchema.shape,
-      outputSchema: GetMuseumObjectStructuredContentSchema.shape,
+      inputSchema: getMuseumObject.inputSchema,
+      outputSchema: GetMuseumObjectStructuredContentSchema,
       annotations: {
         title: 'Get Met Museum Object',
         readOnlyHint: true,
@@ -162,8 +158,8 @@ function setupTools(
     openMetExplorer.name,
     {
       description: openMetExplorer.description,
-      inputSchema: openMetExplorer.inputSchema.shape,
-      outputSchema: OpenMetExplorerStructuredContentSchema.shape,
+      inputSchema: openMetExplorer.inputSchema,
+      outputSchema: OpenMetExplorerStructuredContentSchema,
       annotations: {
         title: 'Open Met Explorer',
         readOnlyHint: true,
@@ -188,10 +184,10 @@ function setupRequestHandlers(
 ): void {
   // Note: Tool call handling is done automatically by registerTool/registerAppTool above.
   // We only need custom handlers for resources.
-  server.server.setRequestHandler(ListResourcesRequestSchema, async () => {
+  server.server.setRequestHandler('resources/list', async () => {
     return await listResourcesHandler.handleListResources();
   });
-  server.server.setRequestHandler(ReadResourceRequestSchema, async request => {
+  server.server.setRequestHandler('resources/read', async request => {
     return await readResourceHandler.handleReadResource(request);
   });
 }

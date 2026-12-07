@@ -38,6 +38,11 @@
     }
   ],
   "keywords": ["The-Met", "Metropolitan-Museum-Of-Art", "art", "museum"],
+  "compatibility": {
+    "runtimes": {
+      "node": ">=20"
+    }
+  },
   "license": "MIT",
   "repository": {
     "type": "git",

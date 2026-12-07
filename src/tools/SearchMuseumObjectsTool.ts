@@ -1,4 +1,4 @@
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import z from 'zod';
 import type { MetMuseumApiClient } from '../api/MetMuseumApiClient.js';
 import { MetMuseumApiError } from '../api/MetMuseumApiClient.js';
@@ -109,7 +109,7 @@ export class SearchMuseumObjectsTool {
     'geographic location, and date range. ' +
     'Use page and pageSize to paginate results.';
 
-  // Define the MCP registration schema (must stay a ZodObject because server registration reads `.shape`).
+  // Check the date pair in execute so callers receive the tool's validation message.
   public readonly inputSchema = SearchInputBaseSchema;
 
   private readonly apiClient: MetMuseumApiClient;

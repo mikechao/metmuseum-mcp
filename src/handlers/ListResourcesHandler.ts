@@ -1,4 +1,4 @@
-import type { ListResourcesResult } from '@modelcontextprotocol/sdk/types.js';
+import type { ListResourcesResult } from '@modelcontextprotocol/server';
 import type { AppResource } from '../types/types.js';
 
 export class ListResourcesHandler {

@@ -171,7 +171,7 @@ async function sendToolCallMessageForImageContext(
 function buildContextUpdatePayload(
   state: AddSelectedObjectToContextState,
   objectData: ObjectData,
-  capabilities: ReturnType<App['getHostCapabilities']>['updateModelContext'] | undefined,
+  capabilities: NonNullable<ReturnType<App['getHostCapabilities']>>['updateModelContext'],
 ): ContextUpdatePayload {
   const objectDetailsText = buildObjectContextText(objectData);
   const imageData = state.selectedImageData;
