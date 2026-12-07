@@ -10,7 +10,8 @@ export class GetObjectTool {
   public readonly name: string = 'get-museum-object';
   public readonly description: string =
     'Get a museum object by its ID, from the Metropolitan Museum of Art Collection. ' +
-    'Use this when the user asks for deeper details on a specific object ID.';
+    'Use this when the user asks for deeper details on a specific object ID. ' +
+    'If the user wants to discuss the image and it is unavailable in chat, ask them to select Add to conversation on the artwork card.';
 
   public readonly inputSchema = z
     .object({

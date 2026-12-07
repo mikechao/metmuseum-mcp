@@ -106,8 +106,15 @@
       }
 
       .text-header {
-        display: grid;
-        gap: 6px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+      }
+
+      .title-block {
+        flex: 1 1 12rem;
+        min-width: 0;
       }
 
       .kicker {
@@ -122,10 +129,11 @@
         margin: 0;
         font-size: 18px;
         line-height: 1.25;
+        overflow-wrap: anywhere;
       }
 
       .highlights {
-        margin: 0;
+        margin: 10px 0 0;
         padding: 0;
         list-style: none;
         display: flex;
@@ -141,6 +149,38 @@
         padding: 4px 10px;
         font-size: 12px;
         line-height: 1.4;
+      }
+
+      .add-context {
+        min-height: 44px;
+        min-width: min(100%, 11rem);
+        max-width: 100%;
+        padding: 10px 16px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--accent) 90%, #000);
+        color: #fff;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.3;
+        cursor: pointer;
+      }
+
+      .add-context:enabled:hover {
+        background: color-mix(in srgb, var(--accent) 80%, #000);
+      }
+
+      .add-context:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      .add-context:disabled {
+        border-color: var(--line);
+        background: var(--panel);
+        color: var(--muted);
+        cursor: default;
       }
 
       .meta-details {
@@ -261,8 +301,13 @@
         </div>
         <div class="body">
           <div id="text-header" class="text-header">
-            <p class="kicker">Met Collection Object</p>
-            <h1 id="title" class="title">Loading object details...</h1>
+            <div class="title-block">
+              <p class="kicker">Met Collection Object</p>
+              <h1 id="title" class="title">Loading object details...</h1>
+            </div>
+            <button id="add-to-conversation" class="add-context" type="button" hidden>
+              Add to conversation
+            </button>
           </div>
           <ul id="highlights" class="highlights" hidden></ul>
           <details id="meta-details" class="meta-details" open>

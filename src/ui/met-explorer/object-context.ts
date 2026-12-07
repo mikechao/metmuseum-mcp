@@ -1,23 +1,12 @@
 import type { App } from '@modelcontextprotocol/ext-apps';
+import { buildArtworkContext, buildObjectContextText } from '../shared/artwork-context.js';
 import type { ObjectData } from '../shared/types.js';
-import { errorToMessage, stringOrFallback } from '../shared/utils.js';
+import { errorToMessage } from '../shared/utils.js';
 import { syncSharedArtworkToWidgetState } from './context-sync.js';
 import type { AppState } from './state.js';
 
 interface StatusCallback {
   setStatus: (message: string, isError: boolean) => void;
-}
-
-type ContextContentBlock =
-  | { type: 'text'; text: string }
-  | { type: 'image'; data: string; mimeType: string };
-
-interface ContextUpdatePayload {
-  objectDetailsText: string;
-  content: ContextContentBlock[];
-  hasImagePayload: boolean;
-  canSendImagePayload: boolean;
-  canSendStructuredContent: boolean;
 }
 
 interface MessageFallbackOutcome {
@@ -80,37 +69,6 @@ function markObjectAsAdded(state: AddSelectedObjectToContextState, objectData: O
   syncSharedArtworkToWidgetState(objectData);
 }
 
-function buildObjectContextText(objectData: ObjectData): string {
-  const lines = [
-    'The user shared this Met Museum artwork using "Add to conversation" in Met Explorer.',
-    `- Object ID: ${stringOrFallback(
-      objectData.objectID === undefined ? undefined : String(objectData.objectID),
-      'Unknown',
-    )}`,
-    `- Title: ${stringOrFallback(objectData.title, 'Untitled')}`,
-    `- Artist: ${stringOrFallback(objectData.artistDisplayName, 'Unknown artist')}`,
-    objectData.artistDisplayBio ? `- Artist Bio: ${objectData.artistDisplayBio}` : '',
-    objectData.department ? `- Department: ${objectData.department}` : '',
-    objectData.objectDate ? `- Date: ${objectData.objectDate}` : '',
-    objectData.medium ? `- Medium: ${objectData.medium}` : '',
-    objectData.dimensions ? `- Dimensions: ${objectData.dimensions}` : '',
-    objectData.creditLine ? `- Credit Line: ${objectData.creditLine}` : '',
-    objectData.primaryImage ? `- Primary Image URL: ${objectData.primaryImage}` : '',
-  ].filter(Boolean);
-
-  const tags = Array.isArray(objectData.tags)
-    ? objectData.tags
-        .map(tag => tag?.term)
-        .filter((term): term is string => typeof term === 'string' && term.length > 0)
-    : [];
-
-  if (tags.length) {
-    lines.push(`- Tags: ${tags.join(', ')}`);
-  }
-
-  return lines.join('\n');
-}
-
 function supportsTextModality(modalities: { text?: object } | undefined): boolean {
   if (!modalities) {
     return false;
@@ -168,54 +126,6 @@ async function sendToolCallMessageForImageContext(
 
   markObjectAsAdded(state, objectData);
   return true;
-}
-
-function buildContextUpdatePayload(
-  state: AddSelectedObjectToContextState,
-  objectData: ObjectData,
-  capabilities: NonNullable<ReturnType<App['getHostCapabilities']>>['updateModelContext'],
-): ContextUpdatePayload {
-  const objectDetailsText = buildObjectContextText(objectData);
-  const imageData = state.selectedImageData;
-  const imageMimeType = state.selectedImageMimeType;
-  const hasImagePayload = Boolean(imageData && imageMimeType);
-  const canSendImagePayload =
-    hasImagePayload && (capabilities ? Boolean(capabilities.image) : true);
-  const canSendStructuredContent = Boolean(capabilities?.structuredContent);
-  const content: ContextContentBlock[] = [{ type: 'text', text: objectDetailsText }];
-
-  if (imageData && imageMimeType && canSendImagePayload) {
-    content.push({
-      type: 'image',
-      data: imageData,
-      mimeType: imageMimeType,
-    });
-  }
-
-  return {
-    objectDetailsText,
-    content,
-    hasImagePayload,
-    canSendImagePayload,
-    canSendStructuredContent,
-  };
-}
-
-async function updateContextFromPayload(
-  app: App,
-  objectData: ObjectData,
-  payload: ContextUpdatePayload,
-): Promise<void> {
-  await app.updateModelContext({
-    content: payload.content,
-    structuredContent: payload.canSendStructuredContent
-      ? {
-          source: 'met-explorer-app',
-          object: objectData,
-          hasEmbeddedImage: payload.canSendImagePayload,
-        }
-      : undefined,
-  });
 }
 
 async function tryMessageFallback(
@@ -309,7 +219,7 @@ async function handleContextUpdateFailure(
   objectData: ObjectData,
   initialError: unknown,
 ): Promise<void> {
-  const objectDetailsText = buildObjectContextText(objectData);
+  const objectDetailsText = buildObjectContextText(objectData, 'met-explorer-app');
   const canRetryTextOnly = Boolean(state.selectedImageData && state.selectedImageMimeType);
 
   if (!canRetryTextOnly) {
@@ -357,23 +267,25 @@ export async function addSelectedObjectToContext(
     return;
   }
 
-  const capabilities = app.getHostCapabilities()?.updateModelContext;
-
   state.isAddingToContext = true;
   updateAddContextButton(state, addContextBtn);
 
   try {
-    const payload = buildContextUpdatePayload(state, objectData, capabilities);
-    await updateContextFromPayload(app, objectData, payload);
+    const image =
+      state.selectedImageData && state.selectedImageMimeType
+        ? { data: state.selectedImageData, mimeType: state.selectedImageMimeType }
+        : null;
+    const payload = buildArtworkContext(app, objectData, image, 'met-explorer-app');
+    await app.updateModelContext(payload.context);
 
     markObjectAsAdded(state, objectData);
 
-    if (payload.canSendImagePayload) {
+    if (payload.canSendImage) {
       callbacks.setStatus('Object details and image were added to model context.', false);
       return;
     }
 
-    if (payload.hasImagePayload && !payload.canSendImagePayload) {
+    if (image) {
       await handleMessageFallbackAfterContextAdd(
         app,
         state,

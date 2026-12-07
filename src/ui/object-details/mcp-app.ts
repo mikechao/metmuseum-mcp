@@ -1,4 +1,5 @@
 import { App } from '@modelcontextprotocol/ext-apps';
+import { type ArtworkImage, buildArtworkContext } from '../shared/artwork-context.js';
 import type { ObjectData, ToolInputParams, ToolResult } from '../shared/types.js';
 import {
   applyContext,
@@ -15,15 +16,17 @@ import {
 
 interface AppState {
   object: ObjectData | null;
-  imageData: string | null;
-  imageMimeType: string | null;
+  image: ArtworkImage | null;
+  isAddingToConversation: boolean;
+  addedObject: ObjectData | null;
   errorMessage: string | null;
 }
 
 const state: AppState = {
   object: null,
-  imageData: null,
-  imageMimeType: null,
+  image: null,
+  isAddingToConversation: false,
+  addedObject: null,
   errorMessage: null,
 };
 
@@ -36,6 +39,7 @@ const imageWrapEl = getElementById('image-wrap', HTMLDivElement);
 const imageAmbientEl = getElementById('image-ambient', HTMLDivElement);
 const imageEl = getElementById('object-image', HTMLImageElement);
 const imageFallbackEl = getElementById('image-fallback', HTMLDivElement);
+const addContextButton = getElementById('add-to-conversation', HTMLButtonElement);
 const objectLinkEl = getElementById('object-link', HTMLAnchorElement);
 const statusEl = getElementById('status', HTMLDivElement);
 const emptyEl = getElementById('empty', HTMLDivElement);
@@ -70,6 +74,7 @@ app.onteardown = async () => {
 };
 
 metaDetailsEl.addEventListener('toggle', updateMetaSummary);
+addContextButton.addEventListener('click', () => void addToConversation());
 imageEl.addEventListener('error', handleImageLoadError);
 imageEl.addEventListener('load', () => {
   imageEl.hidden = false;
@@ -104,18 +109,15 @@ function applyToolResult(result: ToolResult): void {
   if (result.isError) {
     state.errorMessage = extractText(result) || 'Failed to load object details.';
     state.object = null;
-    state.imageData = null;
-    state.imageMimeType = null;
+    state.image = null;
     render();
     setStatus(state.errorMessage, true);
     return;
   }
 
   const object = parseObjectResult(result);
-  const imageBlock = getImageContent(result);
   state.object = object;
-  state.imageData = imageBlock?.data ?? null;
-  state.imageMimeType = imageBlock?.mimeType ?? null;
+  state.image = getImageContent(result);
   state.errorMessage = null;
   render();
 
@@ -127,12 +129,68 @@ function applyToolResult(result: ToolResult): void {
   setStatus('Loaded object details.', false);
 }
 
+function updateAddContextButton(): void {
+  const isAdded = state.object !== null && state.object === state.addedObject;
+  addContextButton.hidden = !state.object || !getImageUrl(state.object);
+  addContextButton.disabled = state.isAddingToConversation || isAdded;
+  addContextButton.textContent = state.isAddingToConversation
+    ? 'Adding...'
+    : isAdded
+      ? 'Added'
+      : 'Add to conversation';
+}
+
+async function addToConversation(): Promise<void> {
+  const objectData = state.object;
+  if (!objectData || addContextButton.hidden || addContextButton.disabled) {
+    return;
+  }
+
+  state.isAddingToConversation = true;
+  updateAddContextButton();
+  try {
+    let image = state.image;
+    const objectId = Number(objectData.objectID);
+    if (!image && Number.isSafeInteger(objectId) && objectId > 0) {
+      // A rendered card can have an image URL even when the host omits the image block.
+      const result = await app.callServerTool({
+        name: 'get-museum-object',
+        arguments: { objectId, returnImage: true },
+      });
+      image = getImageContent(result);
+    }
+
+    if (state.object !== objectData) {
+      return;
+    }
+    const payload = buildArtworkContext(app, objectData, image, 'met-object-details-app');
+    if (!payload.canSendImage) {
+      setStatus('Could not add the artwork image to the conversation.', true);
+      return;
+    }
+
+    await app.updateModelContext(payload.context);
+    if (state.object === objectData) {
+      state.addedObject = objectData;
+      setStatus('Artwork image and details added to the conversation.', false);
+    }
+  } catch (error) {
+    if (state.object === objectData) {
+      setStatus(errorToMessage(error), true);
+    }
+  } finally {
+    state.isAddingToConversation = false;
+    updateAddContextButton();
+  }
+}
+
 function render(): void {
   metaEl.replaceChildren();
   highlightsEl.replaceChildren();
   emptyEl.hidden = true;
   statusEl.classList.toggle('error', Boolean(state.errorMessage));
   metaDetailsEl.hidden = false;
+  updateAddContextButton();
 
   if (state.errorMessage) {
     titleEl.textContent = 'Unable to load object details';
@@ -263,9 +321,7 @@ function getTagsLabel(tags: Array<{ term?: string }> | undefined): string | unde
 
 function getImageUrl(objectData: ObjectData): string | null {
   const candidateImageUrls = [
-    state.imageData && state.imageMimeType
-      ? `data:${state.imageMimeType};base64,${state.imageData}`
-      : null,
+    state.image ? `data:${state.image.mimeType};base64,${state.image.data}` : null,
     objectData.primaryImage,
     objectData.primaryImageSmall,
   ];
