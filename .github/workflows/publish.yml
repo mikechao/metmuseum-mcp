@@ -10,9 +10,9 @@ jobs:
     outputs:
       artifact-id: ${{ steps.artifacts.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -52,7 +52,7 @@ jobs:
           fi
           echo 'MCPB smoke test rejected the placeholder App.'
       - name: Save release artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         id: artifacts
         with:
           name: release-${{ github.run_attempt }}
@@ -66,11 +66,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ needs.prepare-release.outputs.artifact-id }}
           path: ${{ runner.temp }}/release
@@ -90,13 +90,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ needs.prepare-release.outputs.artifact-id }}
           path: ${{ runner.temp }}/release
           merge-multiple: true
       - name: Upload MCPB to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ runner.temp }}/release/metmuseum-mcp.mcpb
           fail_on_unmatched_files: true
